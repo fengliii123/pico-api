@@ -125,11 +125,18 @@ export interface CurlImportResult {
   warnings: string[]
 }
 
+// Windows CMD "Copy as cURL" escapes metacharacters with ^ (e.g. ^" for
+// quotes) and uses a trailing ^ as the line continuation. Gate on the
+// telltale ^" so genuine ^ characters in POSIX commands are untouched.
+function preprocessWindowsCmd(cmd: string): string {
+  if (!cmd.includes('^"')) return cmd
+  const joined = cmd.replace(/\^\r?\n\s*/g, ' ')
+  return joined.replace(/\^([^\r\n])/g, '$1')
+}
+
 export function fromCurl(cmd: string): CurlImportResult {
   const warnings: string[] = []
-  // Strip leading/trailing whitespace and a trailing backslash-newline so
-  // pasted multi-line commands parse cleanly.
-  const cleaned = cmd.replace(/\\\n\s*/g, ' ').trim()
+  const cleaned = preprocessWindowsCmd(cmd).replace(/\\\n\s*/g, ' ').trim()
   if (!cleaned) {
     throw new Error('Empty command')
   }

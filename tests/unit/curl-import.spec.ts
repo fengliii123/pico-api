@@ -15,6 +15,36 @@ describe('fromCurl: unknown flag handling', () => {
   })
 })
 
+describe('fromCurl: Windows CMD escaped commands', () => {
+  const cmd = [
+    'curl --url ^"http://example.test/api/v1/claim/message/query^" ^',
+    '  -H ^"Content-Type: application/json^" ^',
+    '  -b ^"SID=abc; X-System-Id=1^" ^',
+    '  -H ^"businessKey: ^{^\\^"reportNo^\\^":^\\^"homePage^\\^"^}^" ^',
+    '  --data-raw ^"^{^\\^"pageNum^\\^":1,^\\^"queryBean^\\^":^{}^}^" ^',
+    '  --insecure'
+  ].join('\n')
+
+  it('parses ^-escaped quotes, CMD line continuations, and escaped JSON quotes', () => {
+    const { request } = fromCurl(cmd)
+    expect(request.url).toBe('http://example.test/api/v1/claim/message/query')
+    expect(request.method).toBe('POST')
+    const ct = request.headers.find(h => h.key === 'Content-Type')
+    expect(ct?.value).toBe('application/json')
+    const cookie = request.headers.find(h => h.key === 'Cookie')
+    expect(cookie?.value).toBe('SID=abc; X-System-Id=1')
+    const bk = request.headers.find(h => h.key === 'businessKey')
+    expect(bk?.value).toBe('{"reportNo":"homePage"}')
+    if (request.body.mode !== 'raw') throw new Error('expected raw body')
+    expect(JSON.parse(request.body.rawText!)).toEqual({ pageNum: 1, queryBean: {} })
+  })
+
+  it('leaves POSIX commands containing a bare ^ untouched', () => {
+    const { request } = fromCurl('curl "https://api.example.com/x^y"')
+    expect(request.url).toBe('https://api.example.com/x^y')
+  })
+})
+
 describe('fromCurl: -u credentials encoding', () => {
   it('encodes non-Latin1 credentials as UTF-8 base64 instead of throwing', () => {
     const { request } = fromCurl('curl -u "user:密码123" https://api.example.com/x')
