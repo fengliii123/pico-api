@@ -12,7 +12,8 @@ import {
   requests as requestsDb,
   history as historyDb,
   environments as envDb,
-  globals as globalsDb
+  globals as globalsDb,
+  MAX_HISTORY
 } from '@/db'
 
 export const BACKUP_SCHEMA = 'minipostman-v2-backup'
@@ -41,14 +42,14 @@ export class BackupParseError extends Error {
   }
 }
 
-// Read every store into a plain object. History is capped at the same 100
-// the UI surfaces — that's all we persist anyway, and keeping the cap
-// consistent here means an export → import round-trip yields identical UI.
+// Read every store into a plain object. History is exported up to
+// MAX_HISTORY — the same cap the write path prunes to — so a backup never
+// silently drops entries the user still has on disk.
 export async function exportAll(): Promise<BackupFile> {
   const [folders, requests, history, environments, globals] = await Promise.all([
     foldersDb.list(),
     requestsDb.list(),
-    historyDb.list(100),
+    historyDb.list(MAX_HISTORY),
     envDb.list(),
     globalsDb.get().catch(() => undefined)
   ])

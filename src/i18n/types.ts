@@ -51,6 +51,7 @@ export interface Translations {
   deleteRequest: string
   moveToFolder: string
   copyAsCurl: string
+  copyAsFetch: string
   exportOpenApi: string
 
   // Requests

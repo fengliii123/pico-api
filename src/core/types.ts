@@ -2,8 +2,11 @@
 
 import type { ParsedCookie } from './cookies'
 
+// `string & {}` keeps editor autocomplete for the common verbs while
+// allowing arbitrary custom methods (PROPFIND, REPORT, …).
 export type HttpMethod =
   | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+  | (string & {})
 
 export interface KeyValueRow {
   key: string

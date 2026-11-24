@@ -270,6 +270,7 @@ export function useRequestExecution() {
   }
 
   async function send() {
+    const t0 = Date.now()
     const draft = reqStore.draft
     if (!draft.url) {
       message.warning(t.value.enterUrl)
@@ -394,6 +395,10 @@ export function useRequestExecution() {
       } else {
         resStore.setError({ message: e?.message ?? t.value.errRequestFailed, errorKind: 'unknown' }, testResults, { preRequest: [], postResponse: postLogs }, slotKey)
       }
+      // Failed requests belong in history too — debugging a flaky endpoint
+      // means finding the attempts that errored, not just the successes.
+      // status 0 marks "no HTTP response" (network / timeout failure).
+      await recordHistory(sentDraft, 0, Date.now() - t0, 0)
     } finally {
       if (inflightAbort?.signal === signal) inflightAbort = null
     }

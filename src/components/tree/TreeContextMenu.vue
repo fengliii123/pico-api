@@ -11,7 +11,8 @@ import {
   DeleteOutlined,
   CopyOutlined,
   SnippetsOutlined,
-  ExportOutlined
+  ExportOutlined,
+  CodeOutlined
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -62,6 +63,9 @@ const { t } = useI18n()
         </li>
         <li @click="emit('action', 'copy-curl', targetId)">
           <SnippetsOutlined /> {{ t.copyAsCurl }}
+        </li>
+        <li @click="emit('action', 'copy-fetch', targetId)">
+          <CodeOutlined /> {{ t.copyAsFetch }}
         </li>
         <li @click="emit('action', 'export-openapi', targetId)">
           <ExportOutlined /> {{ t.exportOpenApi }}

@@ -35,6 +35,7 @@ export const zhCN: Translations = {
   deleteRequest: '删除请求',
   moveToFolder: '移动到文件夹',
   copyAsCurl: '复制为 cURL',
+  copyAsFetch: '复制为 fetch',
   exportOpenApi: '导出为 OpenAPI',
 
   requestName: '请求名称',

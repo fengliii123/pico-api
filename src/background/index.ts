@@ -126,6 +126,14 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
   const t0 = performance.now()
   const cancelCtrl = new AbortController()
   inflightFetches.set(payload.id, cancelCtrl)
+  // A pending fetch generates no extension events, so an idle service
+  // worker can be killed mid-request (>30s) and the sendResponse channel
+  // dies silently. Any chrome API call resets the idle timer — ping every
+  // 20s while the fetch is in flight. Streaming fetches don't need this:
+  // the open port keeps the worker alive.
+  const keepAlive = setInterval(() => {
+    try { (c as any)?.runtime?.getPlatformInfo?.(() => {}) } catch { /* ignore */ }
+  }, 20_000)
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   let timedOut = false
   try {
@@ -235,6 +243,7 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
         }
     return { ok: false, error: err }
   } finally {
+    clearInterval(keepAlive)
     if (timeoutId) clearTimeout(timeoutId)
     inflightFetches.delete(payload.id)
   }

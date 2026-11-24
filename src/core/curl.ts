@@ -96,14 +96,10 @@ export function draftToCurl(
   return toCurl(draft, normalize(draft, env, globals))
 }
 
-// Same, starting from a SavedRequest: build the draft shape (they share all
-// the fields that matter for serialization), then render.
-export function savedToCurl(
-  saved: SavedRequest,
-  env: EnvironmentVariable[] = [],
-  globals: EnvironmentVariable[] = []
-): string {
-  const draft: DraftRequest = {
+// SavedRequest → the draft shape (they share all the fields that matter
+// for serialization), for the renderers below.
+function savedToDraft(saved: SavedRequest): DraftRequest {
+  return {
     id: saved.id,
     folderId: saved.folderId,
     name: saved.name,
@@ -116,7 +112,63 @@ export function savedToCurl(
     scripts: migrateScripts(saved.scripts),
     settings: saved.settings ?? defaultRequestSettings()
   }
-  return draftToCurl(draft, env, globals)
+}
+
+export function savedToCurl(
+  saved: SavedRequest,
+  env: EnvironmentVariable[] = [],
+  globals: EnvironmentVariable[] = []
+): string {
+  return draftToCurl(savedToDraft(saved), env, globals)
+}
+
+// Render a normalized request as a runnable JS fetch snippet. Mirrors
+// toCurl's inputs so call sites can swap the renderer in one line.
+export function toFetch(
+  req: DraftRequest & { url: string },
+  opts: { url?: string; method: string; headers: Record<string, string>; body?: BodyInit | null }
+): string {
+  const lines: string[] = []
+  lines.push(`const res = await fetch(${JSON.stringify(opts.url ?? req.url)}, {`)
+  lines.push(`  method: ${JSON.stringify(opts.method)},`)
+  const headerEntries = Object.entries(opts.headers)
+  if (headerEntries.length > 0) {
+    lines.push('  headers: {')
+    for (const [k, v] of headerEntries) {
+      lines.push(`    ${JSON.stringify(k)}: ${JSON.stringify(v)},`)
+    }
+    lines.push('  },')
+  }
+
+  // Same body coverage as toCurl: raw / urlencoded serialize to a string;
+  // form-data with files can't be expressed without the File objects.
+  let bodyLiteral: string | undefined
+  if (req.body) {
+    const b = req.body
+    if (b.mode === 'raw' && typeof b.rawText === 'string' && b.rawText) {
+      bodyLiteral = b.rawText
+    } else if (b.mode === 'urlencoded' && b.urlencoded) {
+      bodyLiteral = b.urlencoded
+        .filter(r => r.enabled && r.key)
+        .map(r => `${encodeURIComponent(r.key)}=${encodeURIComponent(r.value)}`)
+        .join('&') || undefined
+    }
+  }
+  if (bodyLiteral !== undefined) {
+    lines.push(`  body: ${JSON.stringify(bodyLiteral)},`)
+  }
+  lines.push('});')
+  lines.push('console.log(res.status, await res.text());')
+  return lines.join('\n')
+}
+
+export function savedToFetch(
+  saved: SavedRequest,
+  env: EnvironmentVariable[] = [],
+  globals: EnvironmentVariable[] = []
+): string {
+  const draft = savedToDraft(saved)
+  return toFetch(draft, normalize(draft, env, globals))
 }
 
 
@@ -134,9 +186,21 @@ function preprocessWindowsCmd(cmd: string): string {
   return joined.replace(/\^([^\r\n])/g, '$1')
 }
 
+// PowerShell "Copy as cURL" uses a trailing backtick as the line
+// continuation and escapes " and $ as `" / `$ inside double-quoted
+// strings. Gate on backtick-newline so genuine backticks in POSIX
+// commands are untouched. Escapes map to their POSIX equivalents
+// (\" and \$) so shell-quote reads them as literals.
+function preprocessPowerShell(cmd: string): string {
+  if (!/`\r?\n/.test(cmd)) return cmd
+  return cmd
+    .replace(/`\r?\n\s*/g, '')
+    .replace(/`(["$])/g, '\\$1')
+}
+
 export function fromCurl(cmd: string): CurlImportResult {
   const warnings: string[] = []
-  const cleaned = preprocessWindowsCmd(cmd).replace(/\\\n\s*/g, ' ').trim()
+  const cleaned = preprocessPowerShell(preprocessWindowsCmd(cmd)).replace(/\\\n\s*/g, ' ').trim()
   if (!cleaned) {
     throw new Error('Empty command')
   }
@@ -151,6 +215,7 @@ export function fromCurl(cmd: string): CurlImportResult {
   const headers: KeyValueRow[] = []
   let rawBody = ''
   let hasBody = false
+  const formRows: FormDataRow[] = []
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]
@@ -193,7 +258,9 @@ export function fromCurl(cmd: string): CurlImportResult {
     ) {
       const v = next()
       if (v !== undefined) {
-        rawBody = v
+        // curl joins multiple -d values with '&' — overwriting here would
+        // silently drop all but the last.
+        rawBody = rawBody ? rawBody + '&' + v : v
         hasBody = true
         // -d implies POST when no -X given (curl's own behavior).
         if (method === 'GET') method = 'POST'
@@ -207,6 +274,27 @@ export function fromCurl(cmd: string): CurlImportResult {
         rawBody = (rawBody ? rawBody + '&' : '') + v
         hasBody = true
         if (method === 'GET') method = 'POST'
+      }
+    } else if (flag === '-F' || flag === '--form') {
+      const v = next()
+      if (v !== undefined) {
+        const eq = v.indexOf('=')
+        if (eq > 0) {
+          const key = v.slice(0, eq)
+          const val = v.slice(eq + 1)
+          if (val.startsWith('@')) {
+            // File field — we can't read the sender's filesystem, keep the
+            // filename so the user can re-attach in the editor.
+            const path = val.slice(1).split(/[\\/]/).pop() || 'file'
+            formRows.push({ key, kind: 'file', enabled: true, file: null, fileName: path })
+          } else {
+            // Strip curl's per-field modifiers (;type=…, ;filename=…).
+            const text = val.split(';')[0]
+            formRows.push({ key, kind: 'text', enabled: true, value: text })
+          }
+          hasBody = true
+          if (method === 'GET') method = 'POST'
+        }
       }
     } else if (flag === '-b' || flag === '--cookie') {
       const v = next()
@@ -245,7 +333,20 @@ export function fromCurl(cmd: string): CurlImportResult {
   }
 
   // Build the body shape based on Content-Type + body presence.
-  const body = inferBody(headers, rawBody, hasBody)
+  // -F wins when present: also drop the copied multipart Content-Type —
+  // its boundary belongs to curl's own serialization, ours will differ.
+  let body: RequestBody
+  if (formRows.length > 0) {
+    const filtered = headers.filter(
+      h => h.key.toLowerCase() !== 'content-type' ||
+           !h.value.toLowerCase().includes('multipart/form-data')
+    )
+    headers.length = 0
+    headers.push(...filtered)
+    body = { mode: 'formdata', formdata: formRows }
+  } else {
+    body = inferBody(headers, rawBody, hasBody)
+  }
 
   // Pull path/query params out of the URL into the structured fields so
   // they're editable in the UI.
@@ -268,9 +369,10 @@ export function fromCurl(cmd: string): CurlImportResult {
 }
 
 function normalizeMethod(m: string): HttpMethod {
-  const u = m.toUpperCase()
-  const allowed: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-  return (allowed as string[]).includes(u) ? (u as HttpMethod) : 'GET'
+  const u = m.trim().toUpperCase()
+  // Accept any HTTP token (WebDAV's PROPFIND/REPORT, custom gateway
+  // verbs, …). Only fall back to GET for clearly malformed values.
+  return /^[A-Z][A-Z0-9-]*$/.test(u) ? u : 'GET'
 }
 
 function parseHeader(raw: string): KeyValueRow {

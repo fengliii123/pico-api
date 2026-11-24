@@ -3,6 +3,6 @@
     "message": "HTTP & REST Client - Pico API"
   },
   "extDescription": {
-    "message": "Lightweight HTTP & REST client for Chrome. Send requests, debug APIs, stream responses. Data stays local: no account, no tracking."
+    "message": "REST API tester & HTTP client, a Postman alternative. Send requests, import cURL, view live SSE streams. No account, all data local."
   }
 }

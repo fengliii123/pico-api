@@ -18,7 +18,7 @@ import {
 import { useCollectionStore, MAX_DEPTH } from '@/stores/collection'
 import { useRequestStore } from '@/stores/request'
 import { useEnvironmentStore } from '@/stores/environment'
-import { savedToCurl } from '@/core/curl'
+import { savedToCurl, savedToFetch } from '@/core/curl'
 import { exportOpenApi } from '@/core/openapi/export'
 import { deepClone } from '@/utils/clone'
 import { downloadTextFile } from '@/utils/download'
@@ -479,31 +479,49 @@ function menuExportOpenApi(id: string) {
   message.success(t.value.exported)
 }
 
-async function menuCopyAsCurl(id: string) {
-  closeMenu()
-  const saved = collStore.requestsById.get(id)
-  if (!saved) {
-    message.error(t.value.requestNotFound)
-    return
-  }
-  const cmd = savedToCurl(saved, envStore.activeVariables, envStore.globals.variables)
+// Shared copy flow for generated code (curl / fetch): clipboard first,
+// modal fallback for contexts without clipboard permission.
+async function copyGeneratedCode(code: string, title: string) {
   try {
-    await navigator.clipboard.writeText(cmd)
+    await navigator.clipboard.writeText(code)
     message.success(t.value.copied)
   } catch {
-    // Fallback for contexts without clipboard permission (older Chrome /
-    // non-secure origins). Open a modal with the text so the user can copy
-    // manually.
     Modal.info({
-      title: t.value.copyAsCurl,
+      title,
       width: 720,
       content: h('textarea', {
-        value: cmd,
+        value: code,
         readonly: true,
         style: 'width: 100%; min-height: 240px; font-family: monospace; font-size: 12px;'
       })
     })
   }
+}
+
+function savedRequestOrToast(id: string) {
+  const saved = collStore.requestsById.get(id)
+  if (!saved) message.error(t.value.requestNotFound)
+  return saved
+}
+
+async function menuCopyAsCurl(id: string) {
+  closeMenu()
+  const saved = savedRequestOrToast(id)
+  if (!saved) return
+  await copyGeneratedCode(
+    savedToCurl(saved, envStore.activeVariables, envStore.globals.variables),
+    t.value.copyAsCurl
+  )
+}
+
+async function menuCopyAsFetch(id: string) {
+  closeMenu()
+  const saved = savedRequestOrToast(id)
+  if (!saved) return
+  await copyGeneratedCode(
+    savedToFetch(saved, envStore.activeVariables, envStore.globals.variables),
+    t.value.copyAsFetch
+  )
 }
 function menuNewRootFolder() { closeMenu(); void askNewFolder(null) }
 function menuNewRootRequest() { closeMenu(); void askNewRequest(null) }
@@ -526,6 +544,7 @@ function dispatchMenuAction(name: string, targetId: string | null) {
     case 'rename-request': menuRenameRequest(targetId); break
     case 'duplicate-request': menuDuplicateRequest(targetId); break
     case 'copy-curl': menuCopyAsCurl(targetId); break
+    case 'copy-fetch': menuCopyAsFetch(targetId); break
     case 'export-openapi': menuExportOpenApi(targetId); break
     case 'delete-request': menuDeleteRequest(targetId); break
   }

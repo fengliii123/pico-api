@@ -17,6 +17,7 @@ import type { ResponseResult } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
 import { fmt } from '@/i18n'
 import { highlightJsonLike } from '@/utils/highlight'
+import { prettyPrintXml } from '@/utils/xml'
 
 const { t } = useI18n()
 const props = defineProps<{
@@ -140,13 +141,7 @@ watch(() => props.result, (r) => {
       }
     }
   } else if (k === 'xml' || k === 'html') {
-    try {
-      const doc = new DOMParser().parseFromString(r.body.text, 'text/xml')
-      const ser = new XMLSerializer()
-      prettyXml.value = ser.serializeToString(doc)
-    } catch {
-      prettyXml.value = r.body.text
-    }
+    prettyXml.value = prettyPrintXml(r.body.text) ?? r.body.text
   }
 }, { immediate: true })
 

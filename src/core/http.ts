@@ -277,6 +277,7 @@ async function executeViaBridge(req: NormalizedRequest, opts: ExecuteOptions): P
     const finish = (fn: () => void) => {
       if (settled) return
       settled = true
+      signal?.removeEventListener('abort', onAbort)
       fn()
     }
 
@@ -382,8 +383,15 @@ async function executeStreamingViaBridge(
   // from the request exceeding its configured timeout — both abort the
   // fetch, but they must surface as different errors.
   let aborted = false
+  // add/removeEventListener need the same function reference — the bare
+  // abortHandler (with its `kind` param) doesn't satisfy EventListener.
+  const onAbort = () => abortHandler()
+  const detachAbortListener = () => {
+    signal?.removeEventListener('abort', onAbort)
+  }
   const abortHandler = (kind: 'user' | 'timeout' = 'user') => {
     aborted = true
+    detachAbortListener()
     try {
       chrome.runtime.sendMessage({ type: 'fetch:abort', id })
     } catch { /* ignore */ }
@@ -397,7 +405,7 @@ async function executeStreamingViaBridge(
       abortHandler()
       return promise
     }
-    signal.addEventListener('abort', () => abortHandler(), { once: true })
+    signal.addEventListener('abort', onAbort, { once: true })
   }
 
   // Connect to background for streaming.
@@ -421,6 +429,7 @@ async function executeStreamingViaBridge(
         fullText += streamTruncationNotice(req.settings?.maxResponseSize)
       }
       const blob = new Blob([fullText], { type: mime })
+      detachAbortListener()
       resolve({
         status,
         statusText,
@@ -429,10 +438,13 @@ async function executeStreamingViaBridge(
         time,
         mime,
         timing: undefined,
-        isStreaming: chunkCount > 1  // True streaming = multiple chunks
+        // True streaming = multiple chunks — but an SSE response that
+        // arrives as a single flush is still streaming by content type.
+        isStreaming: chunkCount > 1 || mime.includes('text/event-stream')
       })
       port?.disconnect()
     } else if (msg.type === 'error') {
+      detachAbortListener()
       reject({ message: msg.message, errorKind: msg.errorKind, originalMessage: msg.message })
       port?.disconnect()
     }

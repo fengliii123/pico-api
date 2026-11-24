@@ -35,6 +35,7 @@ export const en: Translations = {
   deleteRequest: 'Delete Request',
   moveToFolder: 'Move to Folder',
   copyAsCurl: 'Copy as cURL',
+  copyAsFetch: 'Copy as fetch',
   exportOpenApi: 'Export as OpenAPI',
 
   requestName: 'Request name',
