@@ -6,6 +6,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.2] — 2026-11-25
+
+### Added
+
+- **Copy as fetch.** The tree context menu can now generate a runnable
+  JS `fetch` snippet (resolved URL, method, headers, body) alongside
+  "Copy as cURL".
+- PowerShell-flavored "Copy as cURL" imports: backtick line
+  continuations and `` `" `` / `` `$ `` escapes are understood.
+- curl `-F` imports land as form-data rows (file fields keep their
+  filename); multiple `-d` values are joined with `&` as curl does.
+- Custom HTTP methods (PROPFIND, REPORT, gateway verbs…) survive a
+  cURL import instead of being degraded to GET.
+
+### Fixed
+
+- Long non-streaming requests no longer die silently when the MV3
+  service worker is idled out mid-fetch (20s keep-alive heartbeat).
+- Failed requests are recorded in history with status 0, so flaky
+  endpoints can be debugged from the history panel.
+- Backups export the full 500-entry history cap instead of silently
+  truncating at 100.
+- XML responses are pretty-printed with real indentation (the previous
+  serializer emitted one line); malformed XML falls back to raw text.
+- Single-chunk `text/event-stream` responses render with the streaming
+  UI instead of looking like a plain response.
+- Abort listeners are detached once a request settles (both the bridge
+  and the streaming path).
+- Store listing (en) rewritten around searchable keywords: REST API
+  tester, Postman alternative, cURL, SSE.
+
 ## [1.1.0] — 2026-10-14
 
 ### Added
