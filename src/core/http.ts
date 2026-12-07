@@ -364,6 +364,12 @@ async function executeStreamingViaBridge(
   const bridgeReq = await toTransportBody(req)
 
   const { onChunk, signal } = opts
+  // Chunks arrive base64-encoded (JSON port messages can't carry typed
+  // arrays). Raw bytes are kept separately so the final Blob is
+  // byte-exact — a text-only round trip corrupts binary responses
+  // (invalid UTF-8 collapses to U+FFFD).
+  const byteParts: BlobPart[] = []
+  const decoder = new TextDecoder()
   let fullText = ''
   let headers: Array<[string, string]> = []
   let status = 200
@@ -420,15 +426,20 @@ async function executeStreamingViaBridge(
       statusText = msg.statusText
     } else if (msg.type === 'chunk') {
       chunkCount++
-      fullText += msg.chunk
-      onChunk(msg.chunk)
+      const bytes = base64ToBytes(msg.b64)
+      byteParts.push(Uint8Array.from(bytes))
+      const text = decoder.decode(bytes, { stream: true })
+      fullText += text
+      onChunk(text)
     } else if (msg.type === 'done') {
       mime = msg.mime
       time = msg.time
+      // Flush any pending multi-byte sequence split across chunks.
+      fullText += decoder.decode()
       if (msg.truncated) {
         fullText += streamTruncationNotice(req.settings?.maxResponseSize)
       }
-      const blob = new Blob([fullText], { type: mime })
+      const blob = new Blob(byteParts, { type: mime })
       detachAbortListener()
       resolve({
         status,
@@ -660,6 +671,10 @@ async function executeStreamingDirect(
     throw { message: 'Response body is not streamable', errorKind: 'unknown' } satisfies ResponseError
   }
 
+  // Keep the raw bytes so the final Blob is byte-exact. Building it from
+  // the decoded text corrupts binary responses (invalid UTF-8 collapses
+  // to U+FFFD) — e.g. downloaded Excel files would not open.
+  const byteParts: BlobPart[] = []
   const decoder = new TextDecoder()
   let fullText = ''
   let chunkCount = 0
@@ -682,6 +697,7 @@ async function executeStreamingDirect(
         // cap and flush the decoder (non-stream mode) so a multi-byte
         // UTF-8 sequence never gets cut mid-character.
         const capped = value.subarray(0, Math.max(0, remaining))
+        byteParts.push(Uint8Array.from(capped))
         const chunk = decoder.decode(capped)
         onChunk(chunk)
         fullText += chunk
@@ -692,6 +708,7 @@ async function executeStreamingDirect(
         try { await reader.cancel() } catch { /* ignore */ }
         break
       }
+      byteParts.push(Uint8Array.from(value))
       const chunk = decoder.decode(value, { stream: true })
       onChunk(chunk)
       fullText += chunk
@@ -700,6 +717,8 @@ async function executeStreamingDirect(
   } finally {
     reader.releaseLock()
   }
+  // Flush any pending multi-byte sequence split across chunks.
+  fullText += decoder.decode()
   if (truncated) {
     fullText += streamTruncationNotice(req.settings?.maxResponseSize)
   }
@@ -711,7 +730,7 @@ async function executeStreamingDirect(
   const timing = extractResourceTiming(req.url)
   const mime = res.headers.get('Content-Type') ?? ''
 
-  const blob = new Blob([fullText], { type: mime })
+  const blob = new Blob(byteParts, { type: mime })
   return {
     status: res.status,
     statusText: res.statusText,

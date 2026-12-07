@@ -257,6 +257,7 @@ export interface Translations {
   allStatus: string
   loading: string
   receiving: string
+  receivingBinary: string
   noHistoryEntries: string
   noMatchingEntries: string
   sendRequestsHistoryHint: string

@@ -9,7 +9,9 @@ export function downloadBlob(filename: string, blob: Blob): void {
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  // Revoking synchronously can abort the save while the browser is still
+  // reading the blob (large files) — defer until the download has started.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
 // Convenience for text payloads: wrap the string in a Blob of the given

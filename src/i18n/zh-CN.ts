@@ -219,6 +219,7 @@ export const zhCN: Translations = {
   allStatus: '全部状态',
   loading: '加载中...',
   receiving: '请求中...',
+  receivingBinary: '正在接收二进制数据，完成后可下载',
   noHistoryEntries: '暂无历史记录',
   noMatchingEntries: '没有匹配的记录',
   sendRequestsHistoryHint: '发送一些请求即可在此查看',

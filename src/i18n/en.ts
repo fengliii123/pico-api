@@ -219,6 +219,7 @@ export const en: Translations = {
   allStatus: 'All Status',
   loading: 'Loading...',
   receiving: 'Receiving...',
+  receivingBinary: 'Receiving binary data — download will be available when done',
   noHistoryEntries: 'No history entries',
   noMatchingEntries: 'No entries match your filters',
   sendRequestsHistoryHint: 'Send some requests to see them here',

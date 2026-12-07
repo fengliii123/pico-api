@@ -7,7 +7,7 @@ import { extractResourceTiming } from '../core/timing'
 import { readCappedResponseBodyForBridge } from '../core/fetchResponseBody'
 import { maxResponseBytes } from '../core/responseSize'
 import { mergeAbortSignals } from '../core/abortSignals'
-import { base64ToBytes } from '../core/binaryTransport'
+import { base64ToBytes, bytesToBase64 } from '../core/binaryTransport'
 import { parseSetCookies } from '../core/cookies'
 import type { ParsedCookie } from '../core/cookies'
 
@@ -287,7 +287,6 @@ async function runStreamingFetch(
       return { id: payload.id, ok: false, error: { message: 'Response body is not streamable', errorKind: 'unknown' } }
     }
 
-    const decoder = new TextDecoder()
     // Honor the same max-response-size cap as the non-streaming path —
     // without this, a long SSE stream would grow without bound in the
     // service worker and in the UI store.
@@ -308,10 +307,13 @@ async function runStreamingFetch(
         // is NOT truncated (off-by-one flagged otherwise-truncated streams).
         if (value.byteLength > remaining) {
           // The cap falls inside this chunk: forward only the bytes within
-          // the cap and flush the decoder (non-stream mode) so a multi-byte
-          // UTF-8 sequence never gets cut mid-character.
+          // the cap and stop reading.
           const capped = value.subarray(0, Math.max(0, remaining))
-          port?.postMessage({ type: 'chunk', chunk: decoder.decode(capped) })
+          // Bytes must travel base64-encoded: JSON port messages can't carry
+          // typed arrays, and decoding to text here would corrupt binary
+          // responses (invalid UTF-8 collapses to U+FFFD). The foreground
+          // re-decodes for display text.
+          port?.postMessage({ type: 'chunk', b64: bytesToBase64(capped) })
           truncated = true
           // Chrome may reject reader.cancel() ("signal is aborted without
           // reason") when the fetch carries an AbortSignal — the bytes are
@@ -319,9 +321,8 @@ async function runStreamingFetch(
           try { await reader.cancel() } catch { /* ignore */ }
           break
         }
-        const chunk = decoder.decode(value, { stream: true })
+        port?.postMessage({ type: 'chunk', b64: bytesToBase64(value) })
         received += value.byteLength
-        port?.postMessage({ type: 'chunk', chunk })
       }
     } finally {
       reader.releaseLock()

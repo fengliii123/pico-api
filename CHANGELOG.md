@@ -6,6 +6,41 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.4] — 2026-12-07
+
+### Fixed
+
+- PDF responses: the download button sat below the preview iframe,
+  pushed out of sight by the tab content scroll — it now lives in a
+  toolbar above the preview, always visible without scrolling. The
+  "PDF preview" placeholder text only renders when the embedded
+  preview can't.
+
+## [1.1.3] — 2026-12-04
+
+### Fixed
+
+- **Binary responses (Excel/ZIP/PDF exports) download correctly now.**
+  The streaming transport decoded every byte chunk as UTF-8 text, so
+  binary payloads arrived corrupted (invalid sequences collapsed to
+  U+FFFD) and saved files would not open. Chunks now travel
+  base64-encoded over the bridge and the Blob is rebuilt from the raw
+  bytes, on both the direct and extension paths.
+- Download filenames are resolved properly instead of reusing the MIME
+  subtype: Content-Disposition wins (including the RFC 5987 UTF-8
+  form), then a MIME→extension map (an xlsx export no longer saves as
+  `response-<ts>.vnd.openxmlformats-…sheet`), then magic-byte sniffing
+  — Office Open XML packages are recognized down to the product
+  (`xl/` → .xlsx, `word/` → .docx, `ppt/` → .pptx), plus zip / xls /
+  pdf / png / jpg / gif / webp / gz signatures.
+- Responses mislabeled with a text Content-Type but carrying binary
+  bytes (U+FFFD or control characters after decoding) are classified
+  as binary: the panel shows a file card (name + size + download
+  button) instead of mojibake, and the live streaming view shows a
+  "receiving binary data" hint while the bytes arrive.
+- The blob object URL is revoked 30s after the download click instead
+  of synchronously, so saving larger files can't be cut short.
+
 ## [1.1.2] — 2026-11-25
 
 ### Added

@@ -10,7 +10,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { Button, Tooltip, Input, message } from 'ant-design-vue'
 import { CopyOutlined, DownloadOutlined, BranchesOutlined, FileTextOutlined } from '@ant-design/icons-vue'
 import JsonTreeView from '@/components/common/JsonTreeView.vue'
-import { classify } from '@/core/mime'
+import { classify, extensionFor, filenameFromContentDisposition, sniffBlobExtension, type BodyKind } from '@/core/mime'
 import { formatBytes } from '@/utils/format'
 import { downloadBlob } from '@/utils/download'
 import type { ResponseResult } from '@/core/types'
@@ -89,14 +89,32 @@ async function copyBody() {
   }
 }
 
+// Resolve the download filename, most to least authoritative:
+// 1. Content-Disposition (server-suggested name, e.g. report.xlsx)
+// 2. Content-Type → extension map (vendor types like xlsx)
+// 3. Magic-byte sniff (binary payloads: xlsx/zip/pdf/png/…)
+// 4. The text kind the renderer already classified (json/xml/html/txt)
+async function resolveDownloadName(r: ResponseResult): Promise<string> {
+  const disposition = r.headers.find(([k]) => k.toLowerCase() === 'content-disposition')?.[1]
+  const fromHeader = filenameFromContentDisposition(disposition)
+  if (fromHeader) return fromHeader
+  const kindExt: Partial<Record<BodyKind, string>> = { json: 'json', xml: 'xml', html: 'html', text: 'txt' }
+  const mapped = extensionFor(r.mime)
+  const ext = kind.value === 'binary'
+    ? (await sniffBlobExtension(r.body.blob)) ?? 'bin'
+    : mapped !== 'bin' ? mapped : kindExt[kind.value] ?? 'bin'
+  return `response.${ext}`
+}
+
+// Friendly card title for binary bodies (e.g. "response.xlsx") so the
+// panel shows a real file name instead of the raw byte soup.
+const binaryName = ref<string | null>(null)
+
 async function downloadBody() {
   if (!props.result) return
   try {
-    const blob = props.result.body.blob
-    const mime = props.result.mime || 'application/octet-stream'
-    const extension = mime.split('/')[1]?.split(';')[0] || 'bin'
-    const filename = `response-${Date.now()}.${extension}`
-    downloadBlob(filename, blob)
+    const filename = await resolveDownloadName(props.result)
+    downloadBlob(filename, props.result.body.blob)
     message.success(fmt(t.value.downloadedFile, { name: filename }))
   } catch {
     message.error(t.value.downloadFailed)
@@ -121,12 +139,19 @@ watch(() => props.result, (r) => {
     pdfUrl.value = null
   }
   parsedJson.value = null
+  binaryName.value = null
 
   const k = classify(r.mime, r.body.text)
   if (k === 'image') {
     imageUrl.value = URL.createObjectURL(r.body.blob)
   } else if (k === 'pdf') {
     pdfUrl.value = URL.createObjectURL(r.body.blob)
+  } else if (k === 'binary') {
+    // Sniffing reads the blob async — only accept the name if the result
+    // hasn't been swapped out meanwhile.
+    resolveDownloadName(r).then(name => {
+      if (props.result === r) binaryName.value = name
+    })
   } else if (k === 'json') {
     // Skip the synchronous parse+stringify on huge bodies — multi-MB JSON
     // freezes the main thread. Pretty is already disabled above this size,
@@ -166,23 +191,26 @@ onBeforeUnmount(() => {
     </div>
   </div>
   <div v-else-if="kind === 'pdf'" class="pdf-container">
-    <iframe v-if="pdfUrl" :src="pdfUrl" class="pdf-iframe" />
-    <div class="pdf-placeholder binary-placeholder">
-      <FileTextOutlined style="font-size: 48px; margin-bottom: 12px;" />
-      <p>{{ t.pdfPreview }}</p>
-      <p style="font-size: 11px; margin-top: 8px;">{{ formatBytes(result?.body?.size ?? 0) }}</p>
-    </div>
-    <div class="binary-actions">
+    <!-- Toolbar above the iframe: the tab content holder scrolls, so a
+         button stacked below the (tall) preview lands below the fold. -->
+    <div class="pdf-toolbar">
+      <span class="pdf-meta">{{ formatBytes(result?.body?.size ?? 0) }}</span>
       <Button size="small" @click="downloadBody">
         <template #icon><DownloadOutlined /></template>
         {{ t.download }}
       </Button>
     </div>
+    <iframe v-if="pdfUrl" :src="pdfUrl" class="pdf-iframe" />
+    <div v-else class="pdf-placeholder binary-placeholder">
+      <FileTextOutlined style="font-size: 48px; margin-bottom: 12px;" />
+      <p>{{ t.pdfPreview }}</p>
+    </div>
   </div>
   <div v-else-if="kind === 'binary'" class="binary-container">
     <div class="binary-placeholder">
       <DownloadOutlined style="font-size: 32px; margin-bottom: 8px;" />
-      <p>{{ t.binaryData }} — {{ formatBytes(result?.body?.size ?? 0) }}</p>
+      <p class="binary-name">{{ binaryName ?? t.binaryData }}</p>
+      <p style="font-size: 11px; margin-top: 8px;">{{ formatBytes(result?.body?.size ?? 0) }}</p>
     </div>
     <Button size="small" @click="downloadBody">
       <template #icon><DownloadOutlined /></template>
@@ -296,6 +324,17 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: var(--bg-base);
 }
+.pdf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+}
+.pdf-meta {
+  color: var(--text-tertiary);
+  font-size: var(--fs-xs);
+}
 .pdf-placeholder {
   text-align: center;
   color: var(--text-tertiary);
@@ -313,6 +352,13 @@ onBeforeUnmount(() => {
   text-align: center;
   color: var(--text-tertiary);
   font-size: var(--fs-sm);
+}
+.binary-name {
+  margin: 0;
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  word-break: break-all;
 }
 .empty-body-placeholder {
   display: flex;

@@ -9,6 +9,7 @@ import { Spin, Button } from 'ant-design-vue'
 import { WarningFilled } from '@ant-design/icons-vue'
 import { useResponseStore } from '@/stores/response'
 import { useRequestStore } from '@/stores/request'
+import { classify } from '@/core/mime'
 import ResponseErrorBanner from './ResponseErrorBanner.vue'
 import ResponseResultTabs from './ResponseResultTabs.vue'
 import { useI18n } from '@/i18n/useI18n'
@@ -44,6 +45,24 @@ const isStreaming = computed(() => state.value.kind === 'streaming')
 const isStreamingCompleted = computed(() =>
   state.value.kind === 'streaming' && state.value.completed === true
 )
+// A binary body streamed as lossy text renders as unreadable mojibake.
+// Classify a small sample (same logic as the completed view) and show a
+// friendly hint instead while the bytes are coming in. Requires some
+// evidence (a sample or an explicit mime) so text responses don't flash
+// the binary placeholder before the first chunk arrives.
+const streamingSample = computed(() => {
+  let s = ''
+  for (const c of streamingChunks.value) {
+    s += c.text
+    if (s.length >= 2048) return s.slice(0, 2048)
+  }
+  return s
+})
+const streamingIsBinary = computed(() => {
+  if (!streamingSample.value && !streamingMime.value) return false
+  const k = classify(streamingMime.value, streamingSample.value)
+  return k === 'binary' || k === 'image' || k === 'pdf'
+})
 const streamingResult = computed(() =>
   state.value.kind === 'streaming' ? state.value.result : null
 )
@@ -177,7 +196,8 @@ watch(state, async () => {
         <span class="streaming-indicator"></span>
       </div>
       <div class="streaming-body" ref="streamingBodyRef" @scroll="handleScroll">
-        <pre class="streaming-content">{{ streamingChunks.map(c => c.text).join('') }}</pre>
+        <pre v-if="!streamingIsBinary" class="streaming-content">{{ streamingChunks.map(c => c.text).join('') }}</pre>
+        <div v-else class="streaming-binary-hint">{{ t.receivingBinary }}</div>
       </div>
     </div>
 
@@ -299,6 +319,16 @@ watch(state, async () => {
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text-primary);
+}
+.streaming-binary-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 24px;
+  color: var(--text-tertiary);
+  font-size: 13px;
 }
 .response-success {
   padding: 6px 10px;
