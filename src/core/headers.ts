@@ -31,11 +31,17 @@ export interface ProcessedHeaders {
   dropped: Array<{ key: string; value: string; reason: string }>
 }
 
+// Header names must be RFC 9110 tokens. Anything else (a stray `;` from a
+// mangled "copy as cURL", CJK characters, braces, …) makes fetch throw
+// `TypeError: Invalid name` and kills the whole request — drop such rows
+// here instead, with a visible reason.
+const HEADER_NAME_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
+
 // Convert KeyValueRow[] into a fetch-compatible headers record.
 // Empty-key rows are skipped. A header with a key but an empty value is
 // legal HTTP (e.g. sentinel/signature headers) and IS sent. Banned headers
-// are dropped (with reason). Auto-injects Content-Type for urlencoded body
-// mode.
+// and invalid names are dropped (with reason). Auto-injects Content-Type
+// for urlencoded body mode.
 export function processHeaders(
   rows: KeyValueRow[],
   body: RequestBody
@@ -54,6 +60,10 @@ export function processHeaders(
     const value = row.value ?? ''
 
     const lower = key.toLowerCase()
+    if (!HEADER_NAME_TOKEN_RE.test(key)) {
+      dropped.push({ key, value, reason: 'dropped:invalid-header-name' })
+      continue
+    }
     if (BANNED_HEADERS.has(lower)) {
       dropped.push({ key, value, reason: 'dropped-by-browser:browser-bans-this-header' })
       continue

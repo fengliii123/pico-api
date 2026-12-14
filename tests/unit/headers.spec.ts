@@ -32,6 +32,41 @@ describe('processHeaders: case-insensitive dedup', () => {
   })
 })
 
+describe('processHeaders: invalid header names', () => {
+  it('drops a name with a token-breaking character (mangled "copy as cURL" header)', () => {
+    const { headers, dropped } = processHeaders(
+      [row('X-Content-Si;', ''), row('businessKey', '{"reportNo":"workbench"}')],
+      noBody
+    )
+    expect(headers).toEqual({ businessKey: '{"reportNo":"workbench"}' })
+    expect(dropped).toContainEqual({
+      key: 'X-Content-Si;',
+      value: '',
+      reason: 'dropped:invalid-header-name'
+    })
+  })
+
+  it('drops non-ASCII and space-containing names; keeps every legal token char', () => {
+    const { headers, dropped } = processHeaders(
+      [row('签名', 'x'), row('Bad Name', 'x')],
+      noBody
+    )
+    expect(headers).toEqual({})
+    expect(dropped.map(d => d.reason)).toEqual([
+      'dropped:invalid-header-name',
+      'dropped:invalid-header-name'
+    ])
+
+    const legal = '!#$%&\'*+-.^_`|~0-9A-Za-z'
+    const { headers: ok, dropped: okDropped } = processHeaders(
+      [row(legal.split('').join(''), 'v')],
+      noBody
+    )
+    expect(Object.keys(ok)).toEqual([legal])
+    expect(okDropped).toHaveLength(0)
+  })
+})
+
 describe('processHeaders: existing behavior unchanged', () => {
   it('drops browser-banned headers with reason', () => {
     const { headers, dropped } = processHeaders([row('User-Agent', 'curl/8')], noBody)
