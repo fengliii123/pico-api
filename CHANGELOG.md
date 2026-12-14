@@ -4,6 +4,24 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] — 2026-12-14
+
+### Fixed
+
+- Cookies and other browser-restricted headers imported from cURL
+  (Cookie, User-Agent, Referer, Origin…) are no longer stripped. The
+  extension's service-worker fetch is privileged and can set them, so
+  they now stay as normal editable header rows, go out on the wire, and
+  are included in copy-as-curl. (The plain-web dev build still drops
+  them, since a page fetch cannot set restricted headers.)
+
+- curl import now understands the no-value header syntax `-H 'Name;'`
+  (emitted by Chrome DevTools "Copy as cURL" for empty-value headers):
+  it imports as `Name` with an empty value instead of a name containing
+  a stray `;`. Copy-as-curl mirrors this — empty-value headers are
+  exported as `Name;`, because the `Name: ` form makes real curl
+  *remove* the header, breaking the round trip.
+
 ## [1.1.5] — 2026-12-14
 
 ### Fixed
