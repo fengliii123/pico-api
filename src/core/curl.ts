@@ -53,7 +53,9 @@ export function toCurl(
   }
 
   for (const [k, v] of Object.entries(opts.headers)) {
-    lines.push(`  -H ${shellQuote([`${k}: ${v}`])}`)
+    // curl's no-value syntax: `-H 'Name;'` sends an empty-value header,
+    // while `-H 'Name:'` would REMOVE it — so empty values must use ';'.
+    lines.push(`  -H ${shellQuote([v ? `${k}: ${v}` : `${k};`])}`)
   }
 
   // Body — we can only meaningfully export raw / urlencoded; form-data
@@ -378,12 +380,21 @@ function normalizeMethod(m: string): HttpMethod {
 function parseHeader(raw: string): KeyValueRow {
   // Header lines come as "Key: Value" — split on the first colon.
   const idx = raw.indexOf(':')
-  if (idx < 0) return { key: raw.trim(), value: '', enabled: true }
-  return {
-    key: raw.slice(0, idx).trim(),
-    value: raw.slice(idx + 1).trim(),
-    enabled: true
+  if (idx < 0) {
+    // curl's no-value header syntax: `-H 'Name;'` sends `Name` with an
+    // empty value — the ';' is curl syntax, not part of the name (Chrome
+    // DevTools "Copy as cURL" emits this form for empty-value headers).
+    const key = raw.trim()
+    return { key: key.endsWith(';') ? key.slice(0, -1).trim() : key, value: '', enabled: true }
   }
+  let key = raw.slice(0, idx).trim()
+  const value = raw.slice(idx + 1).trim()
+  // Mangled exports sometimes append ': ' to the no-value form (`Name;: `),
+  // leaving a name that isn't a valid token and would be dropped at send
+  // time. With an empty value the intent is clearly curl's `Name;` —
+  // normalize; with a real value keep the name untouched.
+  if (!value && key.endsWith(';')) key = key.slice(0, -1).trim()
+  return { key, value, enabled: true }
 }
 
 export function inferBody(headers: KeyValueRow[], rawBody: string, hasBody: boolean): RequestBody {

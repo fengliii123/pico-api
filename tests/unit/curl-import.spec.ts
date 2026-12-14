@@ -1,6 +1,55 @@
 import { describe, expect, it } from 'vitest'
-import { fromCurl, inferBody } from '@/core/curl'
+import { draftToCurl, fromCurl, inferBody } from '@/core/curl'
 import { classifyFetchError } from '@/core/http'
+import { defaultRequestSettings } from '@/core/defaults'
+import type { DraftRequest } from '@/core/types'
+
+describe('fromCurl: curl no-value header syntax (-H \'Name;\')', () => {
+  // Chrome DevTools "Copy as cURL" emits `-H 'Name;'` for empty-value
+  // headers. Per curl's man page the ';' means "send with empty value"
+  // and is NOT part of the header name; `-H 'Name:'` would mean "remove".
+  const cmd = [
+    "curl 'http://api.example.com/x' \\",
+    "  -H 'X-Content-Si;' \\",
+    "  -H 'X-System-Id: 1'"
+  ].join('\n')
+
+  it('parses -H \'Name;\' as an empty-value header, not a name with ;', () => {
+    const { request } = fromCurl(cmd)
+    const row = request.headers.find(h => h.key === 'X-Content-Si')
+    expect(row).toMatchObject({ key: 'X-Content-Si', value: '', enabled: true })
+    expect(request.headers.some(h => h.key.includes(';'))).toBe(false)
+  })
+
+  it('normalizes the mangled no-value form -H \'Name;: \' the same way', () => {
+    const { request } = fromCurl(cmd.replace("'X-Content-Si;'", "'X-Content-Si;: '"))
+    expect(request.headers.find(h => h.key === 'X-Content-Si')?.value).toBe('')
+    expect(request.headers.some(h => h.key.includes(';'))).toBe(false)
+  })
+
+  it('keeps normal Name: value headers untouched', () => {
+    const { request } = fromCurl(cmd)
+    expect(request.headers.find(h => h.key === 'X-System-Id')?.value).toBe('1')
+  })
+
+  it('round-trips through copy-as-curl and re-import', () => {
+    const draft: DraftRequest = {
+      id: 'd1', folderId: null, name: 'req', method: 'POST',
+      url: 'http://api.example.com/x',
+      headers: [{ id: 'h1', key: 'X-Content-Si', value: '', enabled: true }],
+      params: [],
+      body: { mode: 'none' },
+      auth: { type: 'none' },
+      scripts: { preRequest: '', postResponse: '' },
+      settings: defaultRequestSettings()
+    }
+    const curl = draftToCurl(draft, [], [])
+    // `Name;` form — a plain `Name: ` would make real curl REMOVE the header.
+    expect(curl).toContain("-H 'X-Content-Si;'")
+    const { request } = fromCurl(curl)
+    expect(request.headers.find(h => h.key === 'X-Content-Si')?.value).toBe('')
+  })
+})
 
 describe('fromCurl: unknown flag handling', () => {
   it('does not let an unknown flag swallow the URL', () => {
