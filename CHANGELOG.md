@@ -4,7 +4,20 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.5] — 2026-12-14
+
+### Fixed
+
+- Invalid header names no longer kill the request with an opaque
+  `fetch: Invalid name` error. A name that isn't a valid HTTP token
+  (e.g. a stray `;` left by a mangled "copy as cURL" export) is now
+  dropped at send time and surfaced as a virtual row explaining why.
+
+### Changed
+
+- curl import beautifies JSON request bodies by default (2-space
+  indent), matching the editor's format action; unparseable bodies
+  (e.g. unquoted `{{var}}` placeholders) are kept as-is.
 
 ## [1.1.4] — 2026-12-07
 
