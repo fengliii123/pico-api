@@ -412,10 +412,20 @@ export function inferBody(headers: KeyValueRow[], rawBody: string, hasBody: bool
 
   // Default to raw text — best-effort guess of rawType by content.
   let rawType: 'json' | 'xml' | 'text' = 'text'
+  let rawText = rawBody
   const trimmed = rawBody.trim()
-  if (trimmed.startsWith('{') || trimmed.startsWith('[')) rawType = 'json'
-  else if (trimmed.startsWith('<')) rawType = 'xml'
-  return { mode: 'raw', rawType, rawText: rawBody }
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    rawType = 'json'
+    // Copied curl bodies are usually minified — beautify on import so the
+    // editor opens readable. Best-effort: unparseable bodies (e.g. unquoted
+    // {{var}} placeholders) stay untouched for the user to fix.
+    try {
+      rawText = JSON.stringify(JSON.parse(trimmed), null, 2)
+    } catch { /* keep original */ }
+  } else if (trimmed.startsWith('<')) {
+    rawType = 'xml'
+  }
+  return { mode: 'raw', rawType, rawText }
 }
 
 function deriveName(url: string, method: string): string {

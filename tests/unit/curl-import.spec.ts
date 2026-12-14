@@ -45,6 +45,25 @@ describe('fromCurl: Windows CMD escaped commands', () => {
   })
 })
 
+describe('fromCurl: JSON body beautification', () => {
+  it('beautifies a minified JSON body on import', () => {
+    const { request } = fromCurl(
+      `curl -X POST -H 'Content-Type: application/json' -d '{"pageNum":1,"queryBean":{"kw":"a"}}' https://api.example.com/x`
+    )
+    if (request.body.mode !== 'raw') throw new Error('expected raw body')
+    expect(request.body.rawType).toBe('json')
+    expect(request.body.rawText).toBe('{\n  "pageNum": 1,\n  "queryBean": {\n    "kw": "a"\n  }\n}')
+  })
+
+  it('keeps an unparseable JSON body untouched (unquoted {{var}} placeholders)', () => {
+    const raw = '{"kw":{{var}},"n":1}'
+    const { request } = fromCurl(`curl -d '${raw}' https://api.example.com/x`)
+    if (request.body.mode !== 'raw') throw new Error('expected raw body')
+    expect(request.body.rawType).toBe('json')
+    expect(request.body.rawText).toBe(raw)
+  })
+})
+
 describe('fromCurl: -u credentials encoding', () => {
   it('encodes non-Latin1 credentials as UTF-8 base64 instead of throwing', () => {
     const { request } = fromCurl('curl -u "user:密码123" https://api.example.com/x')

@@ -93,7 +93,7 @@ describe('fromCurl: parsing edge cases', () => {
     expect(request.url).toBe('https://api.test/x')
     expect(request.params.map(p => `${p.key}=${p.value}`).join('&')).toBe('$filter=name')
     expect(request.headers[0]).toMatchObject({ key: 'Authorization', value: 'Bearer t' })
-    expect(request.body.rawText).toBe('{"a":1}')
+    expect(request.body.rawText).toBe('{\n  "a": 1\n}')
   })
 })
 
