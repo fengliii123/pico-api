@@ -1,7 +1,12 @@
 import type { KeyValueRow, RequestBody } from './types'
+import { hasExtensionRuntime } from './env'
 
-// Headers the browser refuses to let us set via fetch / XHR.
-// Mirrors the Postman Legacy banned list.
+// Headers the browser refuses to let us set via fetch / XHR (mirrors the
+// Postman Legacy banned list). Only meaningful for the direct page-fetch
+// path — the extension's service-worker fetch is privileged and CAN set
+// these (Cookie / User-Agent / Referer are often the whole point when
+// replaying a "copy as cURL" from DevTools), so processHeaders keeps them
+// whenever the request will go out through the SW bridge.
 export const BANNED_HEADERS: ReadonlySet<string> = new Set([
   'accept-charset',
   'accept-encoding',
@@ -39,13 +44,21 @@ const HEADER_NAME_TOKEN_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
 
 // Convert KeyValueRow[] into a fetch-compatible headers record.
 // Empty-key rows are skipped. A header with a key but an empty value is
-// legal HTTP (e.g. sentinel/signature headers) and IS sent. Banned headers
-// and invalid names are dropped (with reason). Auto-injects Content-Type
-// for urlencoded body mode.
+// legal HTTP (e.g. sentinel/signature headers) and IS sent. Invalid names
+// are always dropped (with reason); browser-banned headers are dropped
+// only on the direct page-fetch path (privileged=false/undefined), since
+// the service-worker fetch can send them. Auto-injects Content-Type for
+// urlencoded body mode.
 export function processHeaders(
   rows: KeyValueRow[],
-  body: RequestBody
+  body: RequestBody,
+  opts: { privileged?: boolean } = {}
 ): ProcessedHeaders {
+  // Default follows the runtime: the installed extension sends everything
+  // through the privileged service worker (which can set banned headers),
+  // while web/dev mode uses a plain page fetch that silently strips them —
+  // dropping there keeps the model honest about what will go on the wire.
+  const allowBanned = opts.privileged ?? hasExtensionRuntime()
   const headers: Record<string, string> = {}
   const dropped: ProcessedHeaders['dropped'] = []
   // Header names are case-insensitive (RFC 9110). Two rows differing only in
@@ -64,7 +77,7 @@ export function processHeaders(
       dropped.push({ key, value, reason: 'dropped:invalid-header-name' })
       continue
     }
-    if (BANNED_HEADERS.has(lower)) {
+    if (!allowBanned && BANNED_HEADERS.has(lower)) {
       dropped.push({ key, value, reason: 'dropped-by-browser:browser-bans-this-header' })
       continue
     }

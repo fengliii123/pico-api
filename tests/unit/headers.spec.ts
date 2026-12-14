@@ -74,6 +74,29 @@ describe('processHeaders: existing behavior unchanged', () => {
     expect(dropped[0]?.reason).toBe('dropped-by-browser:browser-bans-this-header')
   })
 
+  it('keeps browser-banned headers in privileged (extension SW) mode — the SW fetch can set them', () => {
+    const { headers, dropped } = processHeaders(
+      [row('Cookie', 'SID=abc'), row('User-Agent', 'curl/8'), row('Referer', 'https://x.test/')],
+      noBody,
+      { privileged: true }
+    )
+    expect(headers).toEqual({ Cookie: 'SID=abc', 'User-Agent': 'curl/8', Referer: 'https://x.test/' })
+    expect(dropped.filter(d => d.reason.startsWith('dropped-by-browser'))).toHaveLength(0)
+  })
+
+  it('still enforces invalid-name and case-duplicate rules in privileged mode', () => {
+    const { headers, dropped } = processHeaders(
+      [row('Bad Name', 'x'), row('Cookie', 'a=1'), row('cookie', 'b=2')],
+      noBody,
+      { privileged: true }
+    )
+    expect(headers).toEqual({ Cookie: 'a=1' })
+    expect(dropped.map(d => d.reason)).toEqual([
+      'dropped:invalid-header-name',
+      'dropped:duplicate-case-insensitive'
+    ])
+  })
+
   it('skips disabled rows and empty keys; empty-value headers ARE sent', () => {
     const { headers } = processHeaders(
       [row('X-A', '1', false), row('', '2'), row('X-B', '')],
