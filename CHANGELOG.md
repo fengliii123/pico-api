@@ -4,6 +4,53 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] — 2026-12-23
+
+### Fixed
+
+- **Restricted headers now actually reach the wire.** 1.1.6 kept
+  Cookie/Referer/User-Agent in the model, but Chrome's network stack
+  silently strips them from service-worker `fetch()` calls regardless —
+  replayed cURL requests went out with no session cookie (opaque 500s
+  behind auth gateways). The service worker now registers a
+  `declarativeNetRequest` session rule scoped to the exact request URL for
+  the duration of each fetch, injecting Cookie / Referer / User-Agent at
+  the network layer; rules are removed when the request settles and
+  leftover rules are cleared on service-worker start. Verified end-to-end:
+  all 14 headers of a real gateway cURL arrive byte-exact.
+  *(new permission: `declarativeNetRequest`)*
+
+- Windows CMD cURL import destroyed quotes inside JSON bodies
+  (`{"name":"abc"}` collapsed to `{name:abc}`) because caret-stripping
+  ran before shell parsing. Import now tokenizes CMD commands directly,
+  preserving DevTools-style `^"` literals and backslash-style `^\^"`
+  literals alike.
+
+- `pm.response.code` was missing from the scripting API — migrated
+  Postman scripts failed with `expected undefined`. It is now an alias of
+  the response status, alongside the existing `pm.response.status`.
+
+### Added
+
+- 36 browser-level e2e cases (cURL import/export round-trips, header &
+  body pipeline asserted on what the server receives, env vars, scripts,
+  SSE streaming, binary download magic-byte checks, redirects, timeout,
+  cancel, history, settings, theming, command palette), plus dedicated
+  unit coverage for the CMD tokenizer and DNR rule builder.
+
+### Changed
+
+- **Bundle: antd vendor chunk cut 55%** (1.24 MB → 568 KB; gzip
+  373 KB → 168 KB) by registering only the 22 component families the UI
+  uses instead of the whole `ant-design-vue` default export.
+- **Accessibility pass across the interface**: brand teal darkened
+  (#00C9A7 → #088066) and tertiary text darkened so every text pair
+  passes WCAG AA 4.5:1 — solid buttons, tab labels, method tags, hints.
+  HTTP-method tag colors moved to theme-scoped CSS variables (dark and
+  eye-care themes keep bright variants), tree method tags bumped to
+  11px, row-enable checkboxes announce themselves to screen readers,
+  and the sidebar logo renders from the 128px asset.
+
 ## [1.1.6] — 2026-12-14
 
 ### Fixed
