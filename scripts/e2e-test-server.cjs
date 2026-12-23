@@ -46,6 +46,72 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  // Any-method echo: returns everything the server received, so tests can
+  // assert on outgoing headers/body exactly as they hit the wire.
+  if (url.pathname === '/echo-headers') {
+    let body = ''
+    req.on('data', c => { body += c })
+    req.on('end', () => {
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({
+        method: req.method,
+        path: url.pathname,
+        query: Object.fromEntries(url.searchParams),
+        headers: req.headers,
+        body
+      }))
+    })
+    return
+  }
+
+  // Binary zip: starts with the PK magic and contains invalid-UTF8 bytes so
+  // binary detection (U+FFFD/control-char sniffing) has something to bite on.
+  if (url.pathname === '/binary/zip') {
+    const bytes = Buffer.alloc(300)
+    for (let i = 0; i < bytes.length; i++) bytes[i] = i % 256
+    bytes[0] = 0x50; bytes[1] = 0x4b; bytes[2] = 0x03; bytes[3] = 0x04
+    bytes[10] = 0xff; bytes[11] = 0xfe; bytes[12] = 0x00; bytes[13] = 0xd8
+    res.writeHead(200, {
+      ...cors,
+      'Content-Type': 'application/zip',
+      'Content-Length': bytes.length,
+      'Content-Disposition': 'attachment; filename="promo.zip"'
+    })
+    return res.end(bytes)
+  }
+
+  if (url.pathname === '/binary/pdf') {
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\ntrailer\n%%EOF\n')
+    res.writeHead(200, {
+      ...cors,
+      'Content-Type': 'application/pdf',
+      'Content-Length': pdf.length,
+      'Content-Disposition': 'inline; filename="report.pdf"'
+    })
+    return res.end(pdf)
+  }
+
+  if (url.pathname === '/redirect') {
+    res.writeHead(302, { ...cors, Location: '/users/1' })
+    return res.end()
+  }
+
+  // Delayed 200 — ms via query (?ms=1500) for timeout/cancel cases.
+  if (url.pathname === '/delay') {
+    const ms = Math.min(Number(url.searchParams.get('ms') || 1000), 30_000)
+    setTimeout(() => {
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ waited: ms }))
+    }, ms)
+    req.on('close', () => { /* client gone */ })
+    return
+  }
+
+  if (url.pathname === '/status/500') {
+    res.writeHead(500, { ...cors, 'Content-Type': 'application/json; charset=utf-8' })
+    return res.end(JSON.stringify({ code: 500, message: 'boom from fixture' }))
+  }
+
   res.writeHead(404, { ...cors, 'Content-Type': 'application/json' })
   res.end(JSON.stringify({ error: 'not found', path: url.pathname }))
 })

@@ -9,7 +9,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://localhost:4173'
+    baseURL: 'http://localhost:4173',
+    // The app follows the browser locale; pin zh-CN so label selectors
+    // (参数/请求头/发送…) are deterministic.
+    locale: 'zh-CN'
   },
   webServer: [
     {

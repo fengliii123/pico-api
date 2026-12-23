@@ -117,7 +117,7 @@ test('body editor: CodeMirror editing, validity pill, pretty button', async ({ p
   // Pretty writes through the store and back into the editor doc.
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.type('{"a":1}')
-  await page.getByRole('button', { name: /pretty|格式化/i }).first().click()
+  await page.getByRole('button', { name: /pretty|美化|格式化/i }).first().click()
   await expect(cm).toContainText('"a": 1')
 })
 
