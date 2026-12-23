@@ -182,10 +182,67 @@ export interface CurlImportResult {
 // Windows CMD "Copy as cURL" escapes metacharacters with ^ (e.g. ^" for
 // quotes) and uses a trailing ^ as the line continuation. Gate on the
 // telltale ^" so genuine ^ characters in POSIX commands are untouched.
+// The carets are KEPT here — tokenizeWindowsCmd consumes them, because
+// blindly stripping first loses the quotes inside a JSON body (see below).
 function preprocessWindowsCmd(cmd: string): string {
   if (!cmd.includes('^"')) return cmd
-  const joined = cmd.replace(/\^\r?\n\s*/g, ' ')
-  return joined.replace(/\^([^\r\n])/g, '$1')
+  return cmd.replace(/\^\r?\n\s*/g, ' ')
+}
+
+// Tokenize a Windows CMD command line. CMD cannot be fed to the POSIX
+// shell-quote parser: after stripping carets, `--data-raw "^"{^"a^":1^}"^"`
+// becomes `"{"a":1}"` whose inner quotes shell-quote reads as delimiters
+// and the JSON body collapses to `{a:1}` (real quotes lost). Walk the
+// characters directly instead.
+//
+// Two inner-quote styles exist in the wild and must both survive:
+//   - DevTools CMD:       --data-raw ^"{^"name^":^"abc^"}^"   (inner ^" literal)
+//   - backslash variants: --data-raw ^"^{^\^"a^\^":1^}^"      (inner ^\" literal)
+// Rules: out-of-quotes `^"` OPENS the argument (dropped). An in-quotes `^"`
+// is the closing delimiter only when nothing but space/end follows it
+// (dropped); otherwise it is a literal quote emitted into the value. This
+// lookahead keeps JSON bodies byte-exact (`{"name":"abc"}` survives) while
+// `^"Content-Type: application/json^"` still splits on the arg boundary.
+function tokenizeWindowsCmd(cmd: string): string[] {
+  const tokens: string[] = []
+  let cur = ''
+  let inQuotes = false
+  const push = () => { if (cur) tokens.push(cur); cur = '' }
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i]
+    if (ch === '^' && i + 1 < cmd.length) {
+      const n1 = cmd[i + 1]
+      if (n1 === '"') {
+        const next = cmd[i + 2]
+        if (inQuotes && next !== undefined && next !== ' ') {
+          cur += '"' // inner literal quote, argument continues
+        } else {
+          inQuotes = !inQuotes // opener (out→in) or closer (in→out)
+        }
+        i++
+        continue
+      }
+      if (n1 === '\\' && cmd[i + 2] === '^' && cmd[i + 3] === '"') {
+        // ^\^" — backslash-style inner literal quote (4 chars).
+        if (inQuotes) cur += '"'
+        i += 3
+        continue
+      }
+      if (n1 === '\\' && cmd[i + 2] === '"') {
+        // ^\" — 3-char variant of the same literal.
+        if (inQuotes) cur += '"'
+        i += 2
+        continue
+      }
+      cur += n1
+      i++
+      continue
+    }
+    if (ch === ' ' && !inQuotes) { push(); continue }
+    cur += ch
+  }
+  push()
+  return tokens
 }
 
 // PowerShell "Copy as cURL" uses a trailing backtick as the line
@@ -202,15 +259,19 @@ function preprocessPowerShell(cmd: string): string {
 
 export function fromCurl(cmd: string): CurlImportResult {
   const warnings: string[] = []
-  const cleaned = preprocessPowerShell(preprocessWindowsCmd(cmd)).replace(/\\\n\s*/g, ' ').trim()
+  const psJoined = preprocessPowerShell(cmd)
+  const isCmd = psJoined.includes('^"')
+  const cleaned = preprocessWindowsCmd(psJoined).replace(/\\\n\s*/g, ' ').trim()
   if (!cleaned) {
     throw new Error('Empty command')
   }
 
-  // shell-quote parses commands the way a POSIX shell would: handles
-  // single/double quotes, escaped spaces, etc. We get a mixed array of
-  // strings and {op: '...'} token objects for special chars.
-  const tokens = shellParse(cleaned) as Array<string | { op?: string; pattern?: string }>
+  // POSIX commands go through shell-quote, which parses them the way a
+  // POSIX shell would (mixed strings + {op} tokens). CMD commands use the
+  // dedicated tokenizer above — see its comment for why shell-quote can't.
+  const tokens = (
+    isCmd ? tokenizeWindowsCmd(cleaned) : shellParse(cleaned)
+  ) as Array<string | { op?: string; pattern?: string }>
 
   let method: HttpMethod = 'GET'
   let url = ''

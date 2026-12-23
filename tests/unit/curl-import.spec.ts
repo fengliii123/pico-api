@@ -92,6 +92,22 @@ describe('fromCurl: Windows CMD escaped commands', () => {
     const { request } = fromCurl('curl "https://api.example.com/x^y"')
     expect(request.url).toBe('https://api.example.com/x^y')
   })
+
+  it('preserves quotes in DevTools-style CMD bodies (inner ^" literals)', () => {
+    const cmd = [
+      'curl ^"http://example.test/api^" ^',
+      '  -X ^"POST^" ^',
+      '  -H ^"Content-Type: application/json^" ^',
+      '  --data-raw ^"{^"name^":^"abc^"}^"'
+    ].join('\n')
+    const { request } = fromCurl(cmd)
+    expect(request.url).toBe('http://example.test/api')
+    expect(request.method).toBe('POST')
+    const ct = request.headers.find(h => h.key === 'Content-Type')
+    expect(ct?.value).toBe('application/json')
+    if (request.body.mode !== 'raw') throw new Error('expected raw body')
+    expect(JSON.parse(request.body.rawText!)).toEqual({ name: 'abc' })
+  })
 })
 
 describe('fromCurl: JSON body beautification', () => {
