@@ -155,14 +155,17 @@ export type ErrorKind = 'cors' | 'dns' | 'connect' | 'tls' | 'timeout' | 'aborte
 
 // `privileged: true` describes fetches made through the background service
 // worker, where CORS simply doesn't apply — a "Failed to fetch" there is a
-// connectivity problem, never a CORS block. Exported for unit tests.
+// connectivity problem, never a CORS block. `params` carries the dynamic
+// values ({host}, variant) the error banner needs to render the
+// localized message template; `message` itself is the English fallback.
+// Exported for unit tests.
 export function classifyFetchError(
   e: any,
   url: string,
   opts: { privileged?: boolean } = {}
-): { kind: ErrorKind; message: string } {
+): { kind: ErrorKind; message: string; params: Record<string, string> } {
   if (e?.name === 'AbortError') {
-    return { kind: 'aborted', message: 'Request aborted' }
+    return { kind: 'aborted', message: 'Request aborted', params: {} }
   }
   const raw = String(e?.message ?? 'Network error')
 
@@ -177,31 +180,34 @@ export function classifyFetchError(
     if (isLocal) {
       return {
         kind: 'connect',
-        message: 'Could not connect to ' + host + ' — nothing answered. The service is probably not running, or the port is not listening (what the browser itself reports as "refused the connection").'
+        message: 'Could not connect to ' + host + ' — nothing answered. The service is probably not running, or the port is not listening (what the browser itself reports as "refused the connection").',
+        params: { host, variant: 'local' }
       }
     }
     if (opts.privileged) {
       return {
         kind: 'connect',
-        message: `Could not reach ${host || 'the server'} — the request left the extension but got no response (DNS, network, or the host may be down).`
+        message: `Could not reach ${host || 'the server'} — the request left the extension but got no response (DNS, network, or the host may be down).`,
+        params: { host, variant: 'remote' }
       }
     }
     return {
       kind: 'cors',
-      message: 'Blocked by CORS — the server did not include this origin in Access-Control-Allow-Origin. Check DevTools Network for the actual response.'
+      message: 'Blocked by CORS — the server did not include this origin in Access-Control-Allow-Origin. Check DevTools Network for the actual response.',
+      params: { host }
     }
   }
 
   if (raw.toLowerCase().includes('dns')) {
-    return { kind: 'dns', message: `DNS lookup failed for ${host || 'the host'}` }
+    return { kind: 'dns', message: `DNS lookup failed for ${host || 'the host'}`, params: { host } }
   }
   if (raw.toLowerCase().includes('ssl') || raw.toLowerCase().includes('tls')) {
-    return { kind: 'tls', message: 'TLS handshake failed (expired / self-signed cert?)' }
+    return { kind: 'tls', message: 'TLS handshake failed (expired / self-signed cert?)', params: { host } }
   }
   if (raw.toLowerCase().includes('timeout')) {
-    return { kind: 'timeout', message: 'Request timed out' }
+    return { kind: 'timeout', message: 'Request timed out', params: { host } }
   }
-  return { kind: 'unknown', message: raw }
+  return { kind: 'unknown', message: raw, params: { host } }
 }
 
 // Extension options page fetch goes through the background SW (CORS bypass).
@@ -349,7 +355,8 @@ async function executeViaBridge(req: NormalizedRequest, opts: ExecuteOptions): P
   throw {
     ...reply.error,
     message: reply.error.errorKind === 'aborted' ? reply.error.message : refined.message,
-    errorKind: reply.error.errorKind === 'aborted' ? 'aborted' : refined.kind
+    errorKind: reply.error.errorKind === 'aborted' ? 'aborted' : refined.kind,
+    params: refined.params
   } satisfies ResponseError
 }
 
@@ -463,6 +470,7 @@ async function executeStreamingViaBridge(
       reject({
         message: msg.errorKind === 'aborted' ? msg.message : refined.message,
         errorKind: msg.errorKind === 'aborted' ? 'aborted' : refined.kind,
+        params: refined.params,
         originalMessage: msg.message
       })
       port?.disconnect()
@@ -594,6 +602,7 @@ async function executeDirect(
     const err: ResponseError = {
       message: cls.message,
       errorKind: cls.kind,
+      params: cls.params,
       cause: e,
       // Convenience: expose the original message for power users (DevTools).
       originalMessage: String(e?.message ?? 'Network error')
@@ -669,6 +678,7 @@ async function executeStreamingDirect(
     throw {
       message: cls.message,
       errorKind: cls.kind,
+      params: cls.params,
       originalMessage: String(e?.message ?? 'Network error')
     } satisfies ResponseError
   }

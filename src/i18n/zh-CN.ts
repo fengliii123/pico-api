@@ -73,6 +73,11 @@ export const zhCN: Translations = {
   settings: '设置',
   autoSaveHistory: '自动保存历史',
   rowToggle: '启用/禁用该行',
+  errCorsMessage: '被 CORS 拦截——服务器未在 Access-Control-Allow-Origin 中包含此来源。可在浏览器 DevTools 的 Network 面板查看真实响应。',
+  errConnectLocal: '无法连接 {host}——没有任何响应。服务大概率没启动，或端口未监听（即浏览器直接访问时显示的「拒绝了连接请求」）。',
+  errConnectRemote: '无法连接 {host}——请求已发出但没有任何响应（DNS、网络问题，或服务已宕机）。',
+  errDnsMessage: '{host} 的 DNS 解析失败。',
+  errTlsMessage: 'TLS 握手失败（证书过期或自签名？）。',
   sendBrowserCookies: '发送浏览器 Cookie',
   keyboardShortcuts: '快捷键',
 

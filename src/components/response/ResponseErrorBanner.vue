@@ -13,6 +13,7 @@ import {
 } from '@ant-design/icons-vue'
 import type { ResponseState } from '@/stores/response'
 import { useI18n } from '@/i18n/useI18n'
+import { fmt } from '@/i18n'
 
 const { t } = useI18n()
 const props = defineProps<{
@@ -21,6 +22,25 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ (e: 'retry'): void }>()
+
+// The classified `message` is English (classifyFetchError has no i18n
+// context). When the interface language differs, render the localized
+// template for the known kinds instead — the English text remains as the
+// fallback for 'unknown' and any kind we don't have a key for.
+const localizedMessage = computed(() => {
+  const e = props.state
+  const p = e.params ?? {}
+  switch (e.errorKind) {
+    case 'cors': return t.value.errCorsMessage
+    case 'connect':
+      return p.variant === 'remote'
+        ? fmt(t.value.errConnectRemote, { host: p.host ?? '' })
+        : fmt(t.value.errConnectLocal, { host: p.host ?? '' })
+    case 'dns': return fmt(t.value.errDnsMessage, { host: p.host ?? '' })
+    case 'tls': return t.value.errTlsMessage
+    default: return e.message
+  }
+})
 
 const errorIcon = computed(() => {
   switch (props.state.errorKind) {
@@ -37,7 +57,7 @@ const errorIcon = computed(() => {
 
 <template>
   <div class="response-error">
-    <Alert type="error" show-icon :message="state.message">
+    <Alert type="error" show-icon :message="localizedMessage">
       <template #icon>
         <component :is="errorIcon" />
       </template>

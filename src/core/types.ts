@@ -220,6 +220,10 @@ export interface ResponseError {
   // ResponseState discriminated union's `kind: 'error' | 'idle' | 'loading'
   // | 'success'`.
   errorKind?: 'cors' | 'dns' | 'connect' | 'tls' | 'timeout' | 'aborted' | 'unknown'
+  // Dynamic values for the UI's localized message templates (e.g. host).
+  // `message` stays the English fallback so non-UI consumers (history,
+  // scripts) keep readable text regardless of interface language.
+  params?: Record<string, string>
   // The original browser error message, kept around for the advanced
   // details panel (DevTools users want the raw reason).
   originalMessage?: string

@@ -94,6 +94,11 @@ export interface Translations {
   settings: string
   autoSaveHistory: string
   rowToggle: string
+  errCorsMessage: string
+  errConnectLocal: string
+  errConnectRemote: string
+  errDnsMessage: string
+  errTlsMessage: string
   sendBrowserCookies: string
   keyboardShortcuts: string
 

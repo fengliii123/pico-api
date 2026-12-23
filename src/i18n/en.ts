@@ -73,6 +73,11 @@ export const en: Translations = {
   settings: 'Settings',
   autoSaveHistory: 'Auto-save to history',
   rowToggle: 'Toggle row enabled',
+  errCorsMessage: 'Blocked by CORS — the server did not include this origin in Access-Control-Allow-Origin. Check DevTools Network for the actual response.',
+  errConnectLocal: 'Could not connect to {host} — nothing answered. The service is probably not running, or the port is not listening (what the browser itself reports as "refused the connection").',
+  errConnectRemote: 'Could not reach {host} — the request left the extension but got no response (DNS, network, or the host may be down).',
+  errDnsMessage: 'DNS lookup failed for {host}.',
+  errTlsMessage: 'TLS handshake failed (expired / self-signed cert?)',
   sendBrowserCookies: 'Send browser cookies',
   keyboardShortcuts: 'Keyboard Shortcuts',
 

@@ -111,8 +111,9 @@ test.describe('statuses & redirects', () => {
     // The main message must be the classified connect hint (plus its
     // localized 原因 hint); the raw TypeError only survives in the
     // collapsed 原始错误 line for power users.
-    await expect(page.locator('main')).toContainText(/could not connect to 127\.0\.0\.1/i, { timeout: 15_000 })
-    await expect(page.locator('main')).toContainText(/此 host:port 无服务监听|no service is listening|refused/i)
+    await expect(page.locator('main')).toContainText(/无法连接 127\.0\.0\.1/, { timeout: 15_000 })
+    await expect(page.locator('main')).toContainText('拒绝了连接请求')
+    await expect(page.locator('main')).toContainText(/此 host:port 无服务监听/)
   })
 
   test('cancel aborts an in-flight request', async ({ page }) => {
