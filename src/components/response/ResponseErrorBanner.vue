@@ -42,6 +42,17 @@ const localizedMessage = computed(() => {
   }
 })
 
+// The raw TypeError text is only worth showing when it carries information
+// the classified message + net:: code don't ("Connection lost", "Invalid
+// URL", …). A bare "Failed to fetch" — or a duplicate of the main message —
+// is pure noise now that the real cause is displayed above.
+const showOriginalError = computed(() => {
+  const raw = props.state.originalMessage
+  if (!raw) return false
+  if (raw === 'Failed to fetch') return false
+  return raw !== props.state.message
+})
+
 const errorIcon = computed(() => {
   switch (props.state.errorKind) {
     case 'cors': return GlobalOutlined
@@ -105,7 +116,7 @@ const errorIcon = computed(() => {
       <div v-else-if="state.errorKind === 'aborted'" class="error-hint">
         {{ t.requestCancelled }}
       </div>
-      <details v-if="state.originalMessage" class="error-detail">
+      <details v-if="showOriginalError" class="error-detail">
         <summary>{{ t.originalError }}</summary>
         <code>{{ state.originalMessage }}</code>
       </details>

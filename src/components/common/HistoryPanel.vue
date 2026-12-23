@@ -134,16 +134,10 @@ function truncateUrl(url: string, maxLen = 50): string {
 }
 
 function runEntry(entry: HistoryEntry) {
-  const patch = historyEntryToPatch(entry)
-  reqStore.newRequest(null)
-  reqStore.setName(patch.name || t.value.unnamedRequest)
-  reqStore.setMethod(patch.method)
-  // setUrl before snapshot fields: it re-derives params from the URL's
-  // query string, so restored params/body/headers must come after it.
-  reqStore.setUrl(patch.url)
-  if (patch.headers) reqStore.setHeaders(patch.headers)
-  if (patch.params) reqStore.setParams(patch.params)
-  if (patch.body) reqStore.setBody(patch.body)
+  // One clean store call: restoring is OPENING, not editing — the restored
+  // tab must not show the unsaved dot until the user actually edits.
+  // (The old setName/setUrl/… chain fired markEdited on every field.)
+  reqStore.loadHistoryDraft(historyEntryToPatch(entry))
   resStore.setActive(null)
   emit('update:open', false)
   emit('run')

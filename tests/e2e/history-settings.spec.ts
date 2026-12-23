@@ -32,6 +32,17 @@ test.describe('history', () => {
     await page.locator('input.url-input').fill(`${FIX}/echo-headers`)
     await entry.click()
     await expect(page.locator('input.url-input')).toHaveValue(`${FIX}/users/1`, { timeout: 10_000 })
+
+    // Restoring is OPENING, not editing — no unsaved dot until the user
+    // actually edits. (Regression: history restore ran through the
+    // field setters, each of which flagged the draft dirty.)
+    if (await page.locator('.request-tabbar').isVisible()) {
+      await expect(page.locator('.req-tab-dirty')).toHaveCount(0, { timeout: 5_000 })
+    }
+    await page.locator('input.url-input').fill(`${FIX}/users/2`)
+    if (await page.locator('.request-tabbar').isVisible()) {
+      await expect(page.locator('.req-tab-dirty').first()).toBeVisible({ timeout: 5_000 })
+    }
   })
 })
 

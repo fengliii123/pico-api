@@ -7,6 +7,7 @@ import { defaultRequestSettings } from '@/core/defaults'
 import { uid } from '@/utils/id'
 import { deepClone } from '@/utils/clone'
 import { parseQueryParams, urlWithParams } from '@/core/url'
+import type { HistoryDraftPatch } from '@/core/history'
 import { useI18n } from '@/i18n/useI18n'
 import { useResponseStore } from './response'
 import { useCollectionStore } from './collection'
@@ -145,6 +146,12 @@ export const useRequestStore = defineStore('request', () => {
     if (!tabs.value.includes(key)) tabs.value = [...tabs.value, key]
   }
 
+  // Cache entries written by loadHistoryDraft are "pristine": the content
+  // came from history, the user never edited it. They keep the restored
+  // draft alive across tab switches but must NOT flag the tab dirty —
+  // restoring is opening, not editing. Any markEdited clears the flag.
+  const pristineCache = new Set<string>()
+
   function markEdited() {
     dirty.value = true
     // Persist the current draft into the per-id cache so switching away and
@@ -152,6 +159,7 @@ export const useRequestStore = defineStore('request', () => {
     // in-place mutations don't silently mutate the cached copy.
     const key = cacheKeyFor(draft.value.id)
     draftCache.value.set(key, snapshotDraft(draft.value))
+    pristineCache.delete(key)
     cacheVersion.value++
   }
 
@@ -385,7 +393,37 @@ export const useRequestStore = defineStore('request', () => {
 
   function isTabDirty(key: string): boolean {
     void cacheVersion.value
-    return draftCache.value.has(key)
+    return draftCache.value.has(key) && !pristineCache.has(key)
+  }
+
+  // Load a history entry into a fresh unsaved draft WITHOUT flagging it
+  // dirty. Deliberately bypasses the setName/setUrl/… setters: each of
+  // those calls markEdited(), which made every history restore (and the
+  // debugging re-run loop around it) look like an unsaved modification.
+  // Params derivation mirrors loadFromSaved: seed from the URL query when
+  // the snapshot has none, then sync enabled params back into the URL.
+  function loadHistoryDraft(patch: HistoryDraftPatch) {
+    newRequest(null)
+    let params = patch.params?.map(p => ({ ...p })) ?? []
+    if (params.length === 0) {
+      params = parseQueryParams(patch.url)
+    }
+    const url = params.some(p => p.enabled && p.key.trim())
+      ? urlWithParams(patch.url, params)
+      : patch.url
+    draft.value = {
+      ...emptyDraft(),
+      name: patch.name || useI18n().t.value.untitledRequest,
+      method: patch.method,
+      url,
+      params,
+      body: patch.body ? cloneBody(patch.body) : { mode: 'none' }
+    }
+    dirty.value = false
+    draftCache.value.set(NEW_REQUEST_KEY, snapshotDraft(draft.value))
+    pristineCache.add(NEW_REQUEST_KEY)
+    cacheVersion.value++
+    persistTabs()
   }
 
   // Label for a tab: the active tab shows the live draft name; a
@@ -483,6 +521,7 @@ export const useRequestStore = defineStore('request', () => {
     closeTab,
     restoreTabs,
     isTabDirty,
+    loadHistoryDraft,
     tabLabel,
     setMethod,
     setUrl,
