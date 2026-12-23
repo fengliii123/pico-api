@@ -103,6 +103,18 @@ test.describe('statuses & redirects', () => {
     await expect(page.locator('main')).toContainText(/超时|timed? ?out/i, { timeout: 15_000 })
   })
 
+  test('connection refused surfaces as a connect hint, not raw "Failed to fetch"', async ({ page }) => {
+    await openApp(page)
+    // Port 59999 is not listening — the exact scenario the user saw as a
+    // bare "Failed to fetch" instead of the browser's "refused to connect".
+    await sendTo(page, 'http://127.0.0.1:59999/v1/promotion/downloadQrCodeZip')
+    // The main message must be the classified connect hint (plus its
+    // localized 原因 hint); the raw TypeError only survives in the
+    // collapsed 原始错误 line for power users.
+    await expect(page.locator('main')).toContainText(/could not connect to 127\.0\.0\.1/i, { timeout: 15_000 })
+    await expect(page.locator('main')).toContainText(/此 host:port 无服务监听|no service is listening|refused/i)
+  })
+
   test('cancel aborts an in-flight request', async ({ page }) => {
     await openApp(page)
     await sendTo(page, `${FIX}/delay?ms=8000`)

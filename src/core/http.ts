@@ -177,7 +177,7 @@ export function classifyFetchError(
     if (isLocal) {
       return {
         kind: 'connect',
-        message: 'Could not reach the server. Is it running on ' + host + '?'
+        message: 'Could not connect to ' + host + ' — nothing answered. The service is probably not running, or the port is not listening (what the browser itself reports as "refused the connection").'
       }
     }
     if (opts.privileged) {
@@ -456,7 +456,15 @@ async function executeStreamingViaBridge(
       port?.disconnect()
     } else if (msg.type === 'error') {
       detachAbortListener()
-      reject({ message: msg.message, errorKind: msg.errorKind, originalMessage: msg.message })
+      // Refine exactly like the non-streaming bridge path above: the SW
+      // fetch is privileged (no CORS), so a raw "Failed to fetch" must
+      // surface as a connect/DNS/TLS hint — never the bare TypeError text.
+      const refined = classifyFetchError({ name: 'TypeError', message: msg.message }, req.url, { privileged: true })
+      reject({
+        message: msg.errorKind === 'aborted' ? msg.message : refined.message,
+        errorKind: msg.errorKind === 'aborted' ? 'aborted' : refined.kind,
+        originalMessage: msg.message
+      })
       port?.disconnect()
     }
   })
