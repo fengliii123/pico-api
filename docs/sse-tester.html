@@ -6,6 +6,9 @@
   <title>SSE Tester — Test Server-Sent Events Endpoints in the Browser</title>
   <meta name="description" content="Paste an SSE endpoint URL and watch events stream in live, or run a simulated streaming response. Free browser-based SSE tester — nothing is uploaded, and no account is needed.">
   <link rel="canonical" href="https://fengliii123.github.io/pico-api/sse-tester.html">
+  <link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/sse-tester.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html">
+  <link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/sse-tester.html">
   <link rel="icon" type="image/png" href="assets/icon-128.png">
   <meta name="robots" content="index,follow">
   <meta property="og:type" content="website">
@@ -43,7 +46,8 @@
   <style>
     :root {
       --bg: #ffffff; --bg-subtle: #f6f8fa; --text: #0f172a; --text-muted: #475569;
-      --border: #e2e8f0; --brand: #00B894; --brand-dark: #00997e; --brand-soft: #d1fae5;
+      --border: #e2e8f0; --brand: #088066; --brand-dark: #00856d; --brand-soft: #d1fae5;
+      --btn-primary-fg: #ffffff;
       --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       --mono: 'SF Mono', 'Menlo', 'Consolas', monospace;
     }
@@ -72,7 +76,7 @@
     .tool-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .btn { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--border); color: var(--text); background: transparent; cursor: pointer; font-family: inherit; }
     .btn:hover { border-color: var(--brand); }
-    .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--btn-primary-fg, #fff); }
     .btn-primary:hover { background: var(--brand-dark); }
     input[type="url"] {
       flex: 1; min-width: 240px; padding: 10px 12px;
@@ -229,6 +233,7 @@
         <a href="curl-converter.html">cURL Converter</a> ·
         <a href="how-to-test-rest-api-in-chrome.html">Guide</a> ·
         <a href="privacy.html">Privacy</a> ·
+        <a href="sse-tester.zh-CN.html">简体中文</a> ·
         <a href="https://github.com/fengliii123/pico-api">GitHub</a>
       </span>
     </footer>

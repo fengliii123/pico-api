@@ -1,44 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://fengliii123.github.io/pico-api/</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/postman-alternative.html</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/postman-alternative.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/postman-alternative.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/postman-alternative.html"/>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/postman-alternative.zh-CN.html</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/postman-alternative.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/postman-alternative.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/postman-alternative.html"/>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/curl-converter.html</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/curl-converter.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/curl-converter.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/curl-converter.html"/>
+  </url>
+  <url>
+    <loc>https://fengliii123.github.io/pico-api/curl-converter.zh-CN.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/curl-converter.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/curl-converter.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/curl-converter.html"/>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/sse-tester.html</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/sse-tester.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/sse-tester.html"/>
+  </url>
+  <url>
+    <loc>https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/sse-tester.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/sse-tester.html"/>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html</loc>
-    <lastmod>2026-09-10</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html"/>
+  </url>
+  <url>
+    <loc>https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html"/>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html"/>
   </url>
   <url>
     <loc>https://fengliii123.github.io/pico-api/privacy.html</loc>
-    <lastmod>2026-08-26</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

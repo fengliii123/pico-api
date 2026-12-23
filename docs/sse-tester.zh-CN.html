@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSE 测试工具 — 在线测试 Server-Sent Events 接口</title>
+  <meta name="description" content="粘贴 SSE 接口地址,实时查看事件流,或运行模拟流式响应。免费浏览器版 SSE 测试工具——不上传数据、无需注册账号。">
+  <link rel="canonical" href="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html">
+  <link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/sse-tester.html">
+  <link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/sse-tester.html">
+  <link rel="icon" type="image/png" href="assets/icon-128.png">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pico API">
+  <meta property="og:title" content="SSE 测试工具 — 在线测试 Server-Sent Events 接口">
+  <meta property="og:description" content="逐块查看服务端推送事件——连接真实接口或运行模拟流。">
+  <meta property="og:url" content="https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html">
+  <meta property="og:image" content="https://fengliii123.github.io/pico-api/assets/hero-1280x800.png">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SSE 测试工具 — 在线测试 Server-Sent Events 接口">
+  <meta name="twitter:description" content="逐块查看服务端推送事件——连接真实接口或运行模拟流。">
+  <meta name="twitter:image" content="https://fengliii123.github.io/pico-api/assets/hero-1280x800.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Pico API", "item": "https://fengliii123.github.io/pico-api/" },
+      { "@type": "ListItem", "position": 2, "name": "SSE 测试工具", "item": "https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "SSE 测试工具(Server-Sent Events 在线测试)",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Any",
+    "url": "https://fengliii123.github.io/pico-api/sse-tester.zh-CN.html",
+    "description": "在浏览器中测试 SSE 接口——连接真实的流式地址,或运行模拟流。纯客户端运行,不上传任何数据。",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff; --bg-subtle: #f6f8fa; --text: #0f172a; --text-muted: #475569;
+      --border: #e2e8f0; --brand: #088066; --brand-dark: #00856d; --brand-soft: #d1fae5;
+      --btn-primary-fg: #ffffff;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      --mono: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f172a; --bg-subtle: #1e293b; --text: #e2e8f0; --text-muted: #94a3b8; --border: #334155; --brand: #2EE6C2; --brand-dark: #2cc9aa; --brand-soft: #134e4a; --btn-primary-fg: #05261e; }
+    }
+    * { box-sizing: border-box; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.65; margin: 0; }
+    a { color: var(--brand-dark); }
+    .container { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--brand); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 16px; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--brand-dark); }
+    .crumb { font-size: 13px; color: var(--text-muted); padding: 16px 0 0; }
+    .hero { text-align: center; padding: 48px 0 24px; }
+    .hero h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .hero .tagline { font-size: 17px; color: var(--text-muted); max-width: 640px; margin: 0 auto; }
+    h2 { font-size: 22px; letter-spacing: -0.01em; margin: 44px 0 14px; }
+    .tabs { display: flex; gap: 8px; margin: 24px 0 0; }
+    .tab { padding: 9px 16px; border: 1px solid var(--border); border-radius: 8px 8px 0 0; background: var(--bg-subtle); color: var(--text-muted); cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+    .tab.active { background: var(--bg); color: var(--text); border-bottom-color: var(--bg); }
+    .tool { border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 16px; }
+    .tool-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--border); color: var(--text); background: transparent; cursor: pointer; font-family: inherit; }
+    .btn:hover { border-color: var(--brand); }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--btn-primary-fg, #fff); }
+    .btn-primary:hover { background: var(--brand-dark); }
+    input[type="url"] {
+      flex: 1; min-width: 240px; padding: 10px 12px;
+      font-family: var(--mono); font-size: 13px;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg-subtle); color: var(--text);
+    }
+    input[type="url"]:focus { outline: 2px solid var(--brand); border-color: transparent; }
+    .meta-row { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-muted); margin: 12px 0 8px; font-family: var(--mono); flex-wrap: wrap; }
+    .stream-box {
+      font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px;
+      padding: 14px; min-height: 120px; max-height: 320px; overflow-y: auto; margin: 0;
+    }
+    .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+    .dot.live { background: var(--brand); animation: pulse 1.1s ease-in-out infinite; }
+    .dot.err { background: #e5484d; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .err { color: #e5484d; font-size: 14px; margin-top: 10px; }
+    .hint { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+    code { font-family: var(--mono); background: var(--bg-subtle); padding: 2px 6px; border-radius: 4px; font-size: 0.92em; }
+    ul { padding-left: 22px; } li { margin: 6px 0; }
+    .faq h3 { font-size: 16px; margin: 22px 0 6px; }
+    .faq p { color: var(--text-muted); margin: 0 0 8px; }
+    .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 40px 0 8px; }
+    footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    footer a { color: var(--text-muted); }
+    @media (max-width: 720px) {
+      nav { flex-wrap: wrap; gap: 8px; }
+      .nav-links { flex-wrap: wrap; gap: 12px; }
+      .hero { padding: 32px 0 16px; }
+      .hero h1 { font-size: 26px; }
+      .tool-actions { flex-wrap: wrap; }
+      .tool-actions input[type="url"] { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="./"><span class="brand-mark">P</span><span>Pico API</span></a>
+      <div class="nav-links">
+        <a href="./#features">功能</a>
+        <a href="postman-alternative.zh-CN.html">Postman 替代品</a>
+        <a href="curl-converter.zh-CN.html">cURL 解析器</a>
+        <a href="how-to-test-rest-api-in-chrome.zh-CN.html">入门指南</a>
+        <a href="https://github.com/fengliii123/pico-api">GitHub</a>
+      </div>
+    </nav>
+
+    <p class="crumb"><a href="./">Pico API</a> › SSE 测试工具</p>
+
+    <header class="hero">
+      <h1>SSE 测试工具</h1>
+      <p class="tagline">
+        在浏览器里直接测试 Server-Sent Events。连接真实的 SSE 接口,实时查看
+        事件到达;也可以运行模拟流,看看流式响应是如何渲染的。全程客户端运行,
+        不上传任何数据。
+      </p>
+      <div class="cta-row" style="margin: 20px 0 0">
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl">安装 Pico API — 免费</a>
+      </div>
+    </header>
+
+    <main>
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabSim" type="button" role="tab" aria-selected="true">模拟一个流</button>
+        <button class="tab" id="tabConn" type="button" role="tab" aria-selected="false">连接到接口</button>
+      </div>
+
+      <div class="tool">
+        <div id="panelSim">
+          <div class="tool-actions">
+            <button class="btn btn-primary" id="simStartBtn" type="button">开始模拟</button>
+            <button class="btn" id="simStopBtn" type="button" disabled>停止</button>
+            <span class="status"><span class="dot" id="simDot"></span><span id="simStatus">空闲</span></span>
+          </div>
+          <div class="meta-row"><span id="simElapsed">0.0 s</span><span id="simChunks">0 块</span></div>
+          <pre class="stream-box" id="simStream"></pre>
+          <p class="hint">模拟逐字输出的流——与 Pico API 渲染真实流式响应的方式完全一致。</p>
+        </div>
+
+        <div id="panelConn" hidden>
+          <div class="tool-actions">
+            <input type="url" id="sseUrl" spellcheck="false" placeholder="https://your-endpoint.example/stream — 需允许跨域(CORS)" aria-label="SSE 接口地址">
+            <button class="btn btn-primary" id="connBtn" type="button">连接</button>
+            <button class="btn" id="discBtn" type="button" disabled>断开</button>
+          </div>
+          <div class="meta-row"><span class="status"><span class="dot" id="connDot"></span><span id="connStatus">空闲</span></span><span id="connChunks">0 个事件</span></div>
+          <pre class="stream-box" id="connStream"></pre>
+          <p class="hint">地址留空直接点<strong>连接</strong>,会启动内置演示流——由本地 Service Worker 生成,离线可用。或者粘贴你正在开发的 SSE 地址;它必须允许跨域(CORS)并使用 <code>https://</code>(<code>http://localhost</code> 也可以)。</p>
+          <p class="err" id="connErr" hidden></p>
+        </div>
+      </div>
+    </main>
+
+    <section>
+      <h2>你能看到什么</h2>
+      <p>
+        每个分块或事件到达的瞬间就会上屏——不需要等整个响应结束。状态圆点显示
+        连接状态,计数器记录耗时与分块数,停止按钮可以在传输中途打断。这正是
+        <a href="./">Pico API</a> 响应面板渲染流式响应体的方式:逐块累积、
+        逐块计时、自动滚动、随时中断。
+      </p>
+    </section>
+
+    <section>
+      <h2>为什么要在浏览器里测 SSE</h2>
+      <ul>
+        <li>验证接口确实在流式输出——看到真实的事件格式与节奏,而不是 curl 打出来的死文本</li>
+        <li>调试 LLM 的 token 流(<code>text/event-stream</code>),不用临时写脚本</li>
+        <li>观察断线重连行为:连接掉线后浏览器做了什么</li>
+        <li>后端还在迭代事件结构时,实时确认事件内容</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Pico API 比这个页面强在哪</h2>
+      <p>这个页面受浏览器 <code>EventSource</code> API 限制——无法发送 <code>Authorization</code> 请求头,也只能访问返回宽松 CORS 头的接口。Pico API 插件没有这些限制:</p>
+      <ul>
+        <li>请求经由扩展的 Service Worker 发出,<strong>不受 CORS 限制</strong>,认证请求头(Bearer、API Key、Cookie)都能正常携带</li>
+        <li>支持<strong>任意分块响应</strong>,不只是 <code>text/event-stream</code>——NDJSON、LLM 输出、普通分块 HTML 都行</li>
+        <li>完整的响应统计:状态码、耗时、大小、请求头——还能把请求保存进接口集合</li>
+      </ul>
+      <div class="cta-row" style="margin: 20px 0 0">
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl">测试真实接口 — 免费安装</a>
+      </div>
+    </section>
+
+    <section class="faq">
+      <h2>常见问题</h2>
+      <h3>为什么我的接口点「连接」会失败?</h3>
+      <p><code>EventSource</code> 无法携带 <code>Authorization</code> 请求头,且要求接口允许跨域。大多数真实 API 至少踩中一条——这正是 Pico API 通过 Service Worker 解决的问题。</p>
+      <h3>能在这里测 OpenAI 风格的流式 API 吗?</h3>
+      <p>一般不行:这类接口要求认证请求头,而 <code>EventSource</code> 发不了。Pico API 可以像普通请求一样携带它们,并实时渲染 token 流。</p>
+      <h3>我的接口地址和数据会被上传吗?</h3>
+      <p>不会。这个页面是纯静态 HTML,连接由你的浏览器直接发往你粘贴的地址。没有统计埋点,也没有后端。</p>
+    </section>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl">用 Pico API 测真实接口 — 免费</a>
+      <a class="btn" href="postman-alternative.zh-CN.html">对比 Postman</a>
+    </div>
+
+    <footer>
+      <span>Pico API — Chrome 轻量 HTTP &amp; REST 接口测试插件。</span>
+      <span>
+        <a href="./">首页</a> ·
+        <a href="postman-alternative.zh-CN.html">Postman 替代品</a> ·
+        <a href="curl-converter.zh-CN.html">cURL 解析器</a> ·
+        <a href="how-to-test-rest-api-in-chrome.zh-CN.html">入门指南</a> ·
+        <a href="privacy.html">隐私</a> ·
+        <a href="https://github.com/fengliii123/pico-api">GitHub</a> ·
+        <a href="sse-tester.html">English</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    // 纯客户端:模拟分块流 + 原生 EventSource 客户端,
+    // 与 Pico API 渲染流式响应的方式保持一致。
+
+    function $(id) { return document.getElementById(id) }
+    function fmt(n) { return n.toFixed(1) + ' s' }
+
+    // ---- Tab switching ----
+    var tabSim = $('tabSim'), tabConn = $('tabConn')
+    function selectTab(simActive) {
+      tabSim.classList.toggle('active', simActive)
+      tabConn.classList.toggle('active', !simActive)
+      tabSim.setAttribute('aria-selected', simActive)
+      tabConn.setAttribute('aria-selected', !simActive)
+      $('panelSim').hidden = !simActive
+      $('panelConn').hidden = simActive
+    }
+    tabSim.addEventListener('click', function () { selectTab(true) })
+    tabConn.addEventListener('click', function () { selectTab(false) })
+
+    // ---- Simulate mode ----
+    var TOKENS = ['服务端', '推送', '事件', '会', '把', '响应', '拆成', '一串', '分块', '陆续送达。',
+      'Pico', 'API', '在', '每个', '分块', '到达', '的', '瞬间', '就', '把它', '渲染出来,',
+      '你', '能', '看着', '响应体', '一点点', '长出来,', '而不是', '干等', '请求', '结束。',
+      '流式渲染', '适用于', 'SSE', '接口、', 'LLM', '的', 'token', '输出,',
+      '以及', '任何', '分块', '传输的', '响应——', '带', '实时', '计时、',
+      '分块', '计数,', '还有', '可以', '中途', '打断', '的', '停止', '按钮。', '[DONE]']
+
+    var simTimer = null, simTicker = null, simStart = 0, simCount = 0
+
+    function simAppend(text) {
+      var box = $('simStream')
+      box.appendChild(document.createTextNode(text))
+      box.scrollTop = box.scrollHeight
+    }
+
+    function simReset() {
+      clearTimeout(simTimer); clearInterval(simTicker)
+      simTimer = null; simTicker = null
+      $('simDot').className = 'dot'
+      $('simStatus').textContent = '空闲'
+      $('simStartBtn').disabled = false
+      $('simStopBtn').disabled = true
+    }
+
+    function simRun() {
+      simReset()
+      $('simStream').textContent = ''
+      simCount = 0; simStart = performance.now()
+      $('simDot').className = 'dot live'
+      $('simStatus').textContent = '传输中'
+      $('simStartBtn').disabled = true
+      $('simStopBtn').disabled = false
+      simTicker = setInterval(function () {
+        $('simElapsed').textContent = fmt((performance.now() - simStart) / 1000)
+      }, 100)
+      var i = 0
+      function next() {
+        if (i >= TOKENS.length) { finish(); return }
+        simAppend((i === 0 ? '' : ' ') + TOKENS[i++])
+        simCount++
+        $('simChunks').textContent = simCount + ' 块'
+        simTimer = setTimeout(next, 30 + Math.random() * 70)
+      }
+      next()
+      function finish() {
+        simReset()
+        $('simStatus').textContent = '完成'
+        $('simElapsed').textContent = fmt((performance.now() - simStart) / 1000)
+      }
+    }
+
+    $('simStartBtn').addEventListener('click', simRun)
+    $('simStopBtn').addEventListener('click', function () {
+      simReset()
+      $('simStatus').textContent = '已在 ' + fmt((performance.now() - simStart) / 1000) + ' 中断'
+    })
+
+    // ---- Connect mode (native EventSource) ----
+    var es = null, connCount = 0
+
+    function connFinish(statusText, dotClass) {
+      if (es) { es.close(); es = null }
+      $('connBtn').disabled = false
+      $('discBtn').disabled = true
+      $('connDot').className = 'dot' + (dotClass ? ' ' + dotClass : '')
+      $('connStatus').textContent = statusText
+    }
+
+    function connAppend(text) {
+      var box = $('connStream')
+      box.appendChild(document.createTextNode(text + '\n\n'))
+      box.scrollTop = box.scrollHeight
+    }
+
+    $('connBtn').addEventListener('click', async function () {
+      var url = $('sseUrl').value.trim()
+      var demo = false
+      if (!url) {
+        if (!('serviceWorker' in navigator)) {
+          $('connErr').textContent = '请先输入 SSE 接口地址。'
+          $('connErr').hidden = false
+          return
+        }
+        await navigator.serviceWorker.ready
+        url = './demo-stream'
+        demo = true
+      }
+      if (location.protocol === 'https:' && /^http:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)([:\/]|$)/i.test(url)) {
+        $('connErr').textContent = '本页面通过 HTTPS 提供,浏览器会拦截普通 http:// 接口(混合内容)。请使用 https:// 地址——http://localhost 允许访问。Pico API 插件没有这个限制。'
+        $('connErr').hidden = false
+        connFinish('已拦截', 'err')
+        return
+      }
+      $('connErr').hidden = true
+      $('connStream').textContent = ''
+      connCount = 0
+      $('connChunks').textContent = '0 个事件'
+      $('connDot').className = 'dot live'
+      $('connStatus').textContent = '连接中'
+      $('connBtn').disabled = true
+      $('discBtn').disabled = false
+      try {
+        es = new EventSource(url)
+      } catch (e) {
+        $('connErr').textContent = e.message || 'URL 无效。'
+        $('connErr').hidden = false
+        connFinish('错误', 'err')
+        return
+      }
+      es.onopen = function () { $('connStatus').textContent = demo ? '已连接 · 演示流(本地)' : '已连接' }
+      es.onmessage = function (ev) {
+        connCount++
+        $('connChunks').textContent = connCount + ' 个事件'
+        var body = ev.data.length > 800 ? ev.data.slice(0, 800) + '…' : ev.data
+        connAppend(body)
+      }
+      es.onerror = function () {
+        if (!es) return
+        if (es.readyState === EventSource.CLOSED) {
+          $('connErr').textContent = '连接失败。接口可能不允许跨域(CORS),也可能不是 SSE 接口。需要认证请求头的接口在这里测不了——Pico API 可以。'
+          $('connErr').hidden = false
+          connFinish('已断开', 'err')
+        } else {
+          // readyState CONNECTING = EventSource 自动重连(流结束或网络抖动)
+          $('connStatus').textContent = '重连中'
+        }
+      }
+    })
+    $('discBtn').addEventListener('click', function () { connFinish('已断开') })
+
+    // 内置演示流(地址留空 → ./demo-stream)由本 Service Worker 合成;
+    // 注册是尽力而为,注册失败时测试工具优雅降级。
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sse-worker.js').catch(function () {})
+    }
+  </script>
+</body>
+</html>

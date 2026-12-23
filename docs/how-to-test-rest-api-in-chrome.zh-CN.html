@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>如何在 Chrome 里测试 REST API(2026 指南)— 不需要桌面客户端</title>
+  <meta name="description" content="分步指南:直接在 Chrome 里发送 HTTP 请求、测试 REST API——安装一个接口测试插件,发出第一个请求,用环境变量切换服务器,用脚本自动断言。">
+  <link rel="canonical" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html">
+  <link rel="alternate" hreflang="en" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html">
+  <link rel="alternate" hreflang="x-default" href="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.html">
+  <link rel="icon" type="image/png" href="assets/icon-128.png">
+  <meta name="robots" content="index,follow">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Pico API">
+  <meta property="og:title" content="如何在 Chrome 里测试 REST API(2026 指南)">
+  <meta property="og:description" content="直接在 Chrome 里发送 HTTP 请求、测试 REST API——不要桌面客户端,不用注册账号。">
+  <meta property="og:url" content="https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html">
+  <meta property="og:image" content="https://fengliii123.github.io/pico-api/assets/hero-1280x800.png">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="如何在 Chrome 里测试 REST API(2026 指南)">
+  <meta name="twitter:description" content="直接在 Chrome 里发送 HTTP 请求、测试 REST API——不要桌面客户端,不用注册账号。">
+  <meta name="twitter:image" content="https://fengliii123.github.io/pico-api/assets/hero-1280x800.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Pico API", "item": "https://fengliii123.github.io/pico-api/" },
+      { "@type": "ListItem", "position": 2, "name": "如何在 Chrome 里测试 REST API", "item": "https://fengliii123.github.io/pico-api/how-to-test-rest-api-in-chrome.zh-CN.html" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "如何在 Chrome 里测试 REST API",
+    "description": "使用轻量的接口测试插件,直接在 Chrome 浏览器里发送 HTTP 请求、测试 REST API。",
+    "totalTime": "PT5M",
+    "step": [
+      { "@type": "HowToStep", "position": 1, "name": "安装 Chrome 接口测试插件", "text": "从 Chrome 应用商店安装 Pico API(搜索 \"Pico API\")。它打开在普通浏览器标签页里——不需要注册账号,也不需要桌面客户端。" },
+      { "@type": "HowToStep", "position": 2, "name": "输入接口地址和方法", "text": "选择 HTTP 方法(GET、POST、PUT、PATCH、DELETE),输入接口地址。查询参数填在 Params 表格里——会自动同步进 URL。" },
+      { "@type": "HowToStep", "position": 3, "name": "添加请求头、认证和请求体", "text": "添加 Content-Type 或 Authorization 等请求头,或使用内置的 Bearer / Basic / API Key 认证。POST 请求可选请求体格式:raw JSON、XML、文本、urlencoded 或 multipart 表单。" },
+      { "@type": "HowToStep", "position": 4, "name": "发送并查看响应", "text": "点击发送。响应面板显示状态码、耗时、大小、请求头、Cookie 和 JSON 树视图。流式接口(SSE)会实时逐块渲染。" },
+      { "@type": "HowToStep", "position": 5, "name": "用环境变量区分开发/测试/生产", "text": "定义 {{baseUrl}} 这样的 {{变量}},在侧栏切换环境,同一份请求即可指向不同服务器。" },
+      { "@type": "HowToStep", "position": 6, "name": "用测试脚本自动断言", "text": "添加 Postman 风格的 pm.test 断言脚本——每次发送后,通过/失败结果会出现在「测试」标签里。" }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff; --bg-subtle: #f6f8fa; --text: #0f172a; --text-muted: #475569;
+      --border: #e2e8f0; --brand: #088066; --brand-dark: #00856d; --brand-soft: #d1fae5;
+      --btn-primary-fg: #ffffff;
+      --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      --mono: 'SF Mono', 'Menlo', 'Consolas', monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f172a; --bg-subtle: #1e293b; --text: #e2e8f0; --text-muted: #94a3b8; --border: #334155; --brand: #2EE6C2; --brand-dark: #2cc9aa; --brand-soft: #134e4a; --btn-primary-fg: #05261e; }
+    }
+    * { box-sizing: border-box; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.7; margin: 0; }
+    a { color: var(--brand-dark); }
+    .container { max-width: 780px; margin: 0 auto; padding: 0 24px; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .brand-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--brand); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 16px; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; }
+    .nav-links a:hover { color: var(--brand-dark); }
+    .crumb { font-size: 13px; color: var(--text-muted); padding: 16px 0 0; }
+    .hero { padding: 48px 0 8px; }
+    .hero h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 12px; }
+    .hero .tagline { font-size: 17px; color: var(--text-muted); }
+    .step { display: flex; gap: 16px; margin: 36px 0; }
+    .step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-dark); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .step h2 { font-size: 19px; margin: 3px 0 8px; }
+    .step p { margin: 8px 0; color: var(--text); }
+    code { font-family: var(--mono); background: var(--bg-subtle); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    pre { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; }
+    pre code { background: none; padding: 0; }
+    .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 48px 0 8px; }
+    .btn { display: inline-flex; align-items: center; padding: 11px 22px; border-radius: 8px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--border); color: var(--text); }
+    .btn:hover { border-color: var(--brand); }
+    .btn-primary { background: var(--brand); border-color: var(--brand); color: var(--btn-primary-fg, #fff); }
+    .btn-primary:hover { background: var(--brand-dark); }
+    footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    footer a { color: var(--text-muted); }
+    @media (max-width: 720px) {
+      nav { flex-wrap: wrap; gap: 8px; }
+      .nav-links { flex-wrap: wrap; gap: 12px; }
+      .hero { padding: 32px 0 16px; }
+      .hero h1 { font-size: 26px; }
+      pre { overflow-x: auto; }
+      .step > div { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="./"><span class="brand-mark">P</span><span>Pico API</span></a>
+      <div class="nav-links">
+        <a href="./#features">功能</a>
+        <a href="curl-converter.zh-CN.html">cURL 解析器</a>
+        <a href="sse-tester.zh-CN.html">SSE 测试工具</a>
+        <a href="postman-alternative.zh-CN.html">Postman 替代品</a>
+        <a href="https://github.com/fengliii123/pico-api">GitHub</a>
+      </div>
+    </nav>
+
+    <p class="crumb"><a href="./">Pico API</a> › 入门指南</p>
+
+    <header class="hero">
+      <h1>如何在 Chrome 里测试 REST API</h1>
+      <p class="tagline">
+        测试接口不需要桌面客户端,也不需要注册账号。这篇指南带你从浏览器
+        标签页里发出第一个 HTTP 请求——用 Pico API,免费、数据本地优先,
+        全程五分钟左右。
+      </p>
+    </header>
+
+    <main>
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <h2>安装 Chrome 接口测试插件</h2>
+        <p><a href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl"><strong>从 Chrome 应用商店安装 Pico API</strong></a>(或在商店搜索「Pico API」)。点击工具栏图标,客户端就会在普通标签页里打开——无需注册、无需配置工作区,所有数据都留在你自己的电脑上。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <h2>输入接口地址和方法</h2>
+        <p>选择 HTTP 方法——<code>GET</code>、<code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code>、<code>HEAD</code>、<code>OPTIONS</code>——然后输入接口地址,例如 <code>https://api.example.com/v1/users</code>。查询参数填在 Params 表格,输入时会自动同步进 URL。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <h2>添加请求头、认证和请求体</h2>
+        <p>大多数接口都需要认证请求头。用内置的认证方式(Bearer Token、Basic、API Key),不用手写请求头。带请求体的请求可以选择格式:</p>
+        <ul>
+          <li><strong>raw JSON</strong>——Content-Type 自动识别,输入时实时校验合法性</li>
+          <li><strong>x-www-form-urlencoded</strong> 和 <strong>multipart/form-data</strong>——键值行编辑,支持文件上传</li>
+          <li><strong>XML / 纯文本</strong></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <h2>发送并查看响应</h2>
+        <p>点击<strong>发送</strong>(或 ⌘/Ctrl+Enter)。响应面板展示状态码、耗时、大小、请求头、Cookie,以及可折叠的 JSON 树(每个节点都能复制路径)。流式接口(SSE、分块传输)会边到达边渲染——对接 AI/LLM 类接口特别有用。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">5</div>
+      <div>
+        <h2>用环境变量区分开发 / 测试 / 生产</h2>
+        <p>不用每次改 URL:为每个环境定义一次 <code>{{baseUrl}}</code>,在侧栏切换环境,同一份请求就能指向你选定的服务器。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">6</div>
+      <div>
+        <h2>用测试脚本自动断言</h2>
+        <p>在响应后脚本里写 Postman 风格的断言:</p>
+        <pre><code>pm.test('returns 200', () =&gt; pm.response.code === 200)
+pm.test('user list is an array', () =&gt;
+  Array.isArray(pm.response.json()))</code></pre>
+        <p>每次发送后,通过/失败结果出现在「测试」标签里,接口回归问题一眼可见。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">7</div>
+      <div>
+        <h2>把已有的请求带过来</h2>
+        <p>把 cURL 命令粘贴进「导入」,Pico API 会还原整个请求——也可以先用<a href="curl-converter.zh-CN.html">在线 cURL 解析器</a>预览能解析出什么。OpenAPI/Swagger 文档和 ApiFox 工程也能整包导入成接口集合。</p>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl">安装 Pico API — 免费</a>
+      <a class="btn" href="postman-alternative.zh-CN.html">Pico API 对比 Postman</a>
+    </div>
+
+    </main>
+
+    <footer>
+      <span>Pico API — Chrome 轻量 HTTP &amp; REST 接口测试插件。</span>
+      <span>
+        <a href="./">首页</a> ·
+        <a href="curl-converter.zh-CN.html">cURL 解析器</a> ·
+        <a href="sse-tester.zh-CN.html">SSE 测试工具</a> ·
+        <a href="postman-alternative.zh-CN.html">Postman 替代品</a> ·
+        <a href="privacy.html">隐私</a> ·
+        <a href="https://github.com/fengliii123/pico-api">GitHub</a> ·
+        <a href="how-to-test-rest-api-in-chrome.html">English</a>
+      </span>
+    </footer>
+  </div>
+</body>
+</html>
