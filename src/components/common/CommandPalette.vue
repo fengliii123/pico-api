@@ -28,6 +28,7 @@ const emit = defineEmits<{
   (e: 'close'): void
   (e: 'import'): void
   (e: 'export'): void
+  (e: 'new-folder'): void
 }>()
 
 const collStore = useCollectionStore()

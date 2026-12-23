@@ -638,19 +638,17 @@ async function onAntdDrop(info: any) {
   }
 }
 
+// Palette relay: the command palette can't reach this component's prompt
+// flow directly — AppLayout forwards its 'new-folder' event here so folder
+// creation ALWAYS asks for a name (the store default would create a bare
+// "New Folder" silently).
+defineExpose({ askNewFolder })
 </script>
 
 <template>
   <div class="collection-tree">
     <div class="tree-toolbar">
-      <Button
-        size="small"
-        block
-        @click="askNewFolder(null)"
-      >
-        <template #icon><FolderAddOutlined /></template>
-        {{ t.newFolder }}
-      </Button>
+      <!-- Requests-first ordering, matching the context menu / empty state. -->
       <Button
         size="small"
         block
@@ -658,6 +656,14 @@ async function onAntdDrop(info: any) {
       >
         <template #icon><FileAddOutlined /></template>
         {{ t.newRequest }}
+      </Button>
+      <Button
+        size="small"
+        block
+        @click="askNewFolder(null)"
+      >
+        <template #icon><FolderAddOutlined /></template>
+        {{ t.newFolder }}
       </Button>
     </div>
 
@@ -844,14 +850,16 @@ async function onAntdDrop(info: any) {
 }
 .collection-tree :deep(.tree-method-tag) {
   flex: 0 0 auto;
-  font-size: 10px;
+  /* 11px (was 10px): small bold colored text needs the size to keep the
+     darkened AA palette readable. */
+  font-size: 11px;
   font-weight: 700;
   font-family: 'SF Mono', Menlo, Consolas, monospace;
   letter-spacing: 0.4px;
   padding: 1px 4px;
   border-radius: 3px;
   border: 1px solid currentColor;
-  line-height: 14px;
+  line-height: 15px;
   background: rgba(0, 0, 0, 0.02);
   /* Fixed box so DELETE/GET/OPTIONS all occupy the same width — method
      tags align vertically across rows instead of zig-zagging. */

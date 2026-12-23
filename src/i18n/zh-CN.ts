@@ -72,6 +72,7 @@ export const zhCN: Translations = {
 
   settings: '设置',
   autoSaveHistory: '自动保存历史',
+  rowToggle: '启用/禁用该行',
   sendBrowserCookies: '发送浏览器 Cookie',
   keyboardShortcuts: '快捷键',
 

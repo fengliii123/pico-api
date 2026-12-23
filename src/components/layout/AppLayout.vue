@@ -7,6 +7,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { Button } from 'ant-design-vue'
 import { ImportOutlined, ExportOutlined, HistoryOutlined, ThunderboltOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import CollectionTree from '@/components/tree/CollectionTree.vue'
+
 import RequestTabBar from '@/components/layout/RequestTabBar.vue'
 import RequestEditor from '@/components/request/RequestEditor.vue'
 import ResponsePanel from '@/components/response/ResponsePanel.vue'
@@ -34,6 +35,9 @@ const envStore = useEnvironmentStore()
 
 // Setup keyboard shortcuts
 const { isCommandPaletteOpen, isQuickSwitchOpen, closeCommandPalette } = useKeyboardShortcuts()
+// Relay target for the palette's 新建文件夹 — CollectionTree owns the
+// name-prompt flow (see its defineExpose).
+const treeRef = ref<InstanceType<typeof CollectionTree> | null>(null)
 
 onMounted(async () => {
   await Promise.all([collStore.load(), envStore.load()])
@@ -182,8 +186,8 @@ const settingsOpen = ref(false)
 // In dev (vite) it just resolves as a relative URL.
 const logoSrc = computed(() => {
   const c = (globalThis as any).chrome
-  if (c?.runtime?.getURL) return c.runtime.getURL('icons/32.png')
-  return '/icons/32.png'
+  if (c?.runtime?.getURL) return c.runtime.getURL('icons/128.png')
+  return '/icons/128.png'
 })
 </script>
 
@@ -215,7 +219,7 @@ const logoSrc = computed(() => {
       </div>
       <EnvironmentSelector />
       <div class="sidebar-body">
-        <CollectionTree />
+        <CollectionTree ref="treeRef" />
       </div>
       <div class="sidebar-footer">
         <Button size="small" block @click="settingsOpen = true" class="settings-btn">
@@ -239,6 +243,7 @@ const logoSrc = computed(() => {
       @close="closeCommandPalette"
       @import="importOpen = true"
       @export="exportOpen = true"
+      @new-folder="treeRef?.askNewFolder(null)"
     />
   </div>
 </template>

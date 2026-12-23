@@ -26,7 +26,7 @@ const antdLocale = computed(() => (locale.value === 'zh-CN' ? zhCN : enUS))
 // at call-time (rather than caching) means a future theme switch — once
 // applyTheme writes new --pico-brand values — propagates without a remount.
 function readBrandColor(): string {
-  if (typeof window === 'undefined') return '#00C9A7'
+  if (typeof window === 'undefined') return '#088066'
   const v = getComputedStyle(document.documentElement).getPropertyValue('--pico-brand').trim()
   return v || '#00C9A7'
 }

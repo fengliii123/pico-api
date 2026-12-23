@@ -72,6 +72,7 @@ export const en: Translations = {
 
   settings: 'Settings',
   autoSaveHistory: 'Auto-save to history',
+  rowToggle: 'Toggle row enabled',
   sendBrowserCookies: 'Send browser cookies',
   keyboardShortcuts: 'Keyboard Shortcuts',
 

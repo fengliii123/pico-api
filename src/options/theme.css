@@ -35,15 +35,27 @@
   /* Text — bumped for AA contrast on pure white */
   --text-primary: #1f2733;
   --text-secondary: #51596a;
-  --text-tertiary: #8b93a4;
+  /* Darkened from #8b93a4 (2.9:1 on --bg-subtle) to pass AA 4.5:1. */
+  --text-tertiary: #667085;
   --text-on-accent: #ffffff;
 
   /* Accent — Pico brand teal. Aligned with --pico-brand below so all hand-written
-     var(--accent) references and AntD's colorPrimary speak the same color. */
-  --accent: #00C9A7;
-  --accent-hover: #06D6A0;
+     var(--accent) references and AntD's colorPrimary speak the same color.
+     Darkened from #00C9A7 (white-on-accent was 2.11:1) to pass AA 4.5:1;
+     hover goes DARKER for the same reason (#06D6A0 would have been 3.6:1). */
+  --accent: #088066;
+  --accent-hover: #066b55;
   --accent-soft-bg: #E0FAF3;
-  --accent-soft-fg: #009B82;
+  --accent-soft-fg: #067A5E;
+
+  /* HTTP-method colors (tree tags / dropdown / history badges). Light
+     themes need dark text-on-light values; dark.css below re-brightens. */
+  --method-get: #27750A;
+  --method-post: #B54708;
+  --method-put: #0958D9;
+  --method-patch: #722ED1;
+  --method-delete: #CF1322;
+  --method-generic: #667085;
 
   /* Code surface — distinct cool-gray panel for response body / code blocks.
      One full step darker than --bg-muted so the code area reads as a
@@ -236,6 +248,14 @@ button:active:not(:disabled),
   --text-primary: #ececec;
   --text-secondary: #a8a8a8;
   --text-tertiary: #8c8c8c;
+
+  /* Method colors re-brightened for dark surfaces (dark text-on-dark fails) */
+  --method-get: #52C41A;
+  --method-post: #FA8C16;
+  --method-put: #40A9FF;
+  --method-patch: #B37FEB;
+  --method-delete: #FF4D4F;
+  --method-generic: #BFBFBF;
   --text-on-accent: #08110d;
 
   /* Accent — aligned with --pico-brand (teal) */
@@ -316,6 +336,15 @@ button:active:not(:disabled),
   --text-tertiary: #7E8C75;
   --text-on-accent: #ffffff;
 
+  /* Method colors — a step darker than light theme: the pale green
+     background eats contrast, so the light values land just under AA. */
+  --method-get: #256F08;
+  --method-post: #A34A00;
+  --method-put: #0958D9;
+  --method-patch: #722ED1;
+  --method-delete: #A8071A;
+  --method-generic: #5F6B7A;
+
   /* Accent — natural green */
   --accent: #3D7A4F;
   --accent-hover: #4E8C5F;
@@ -385,13 +414,14 @@ button:active:not(:disabled),
  */
 :root,
 :root[data-theme="light"] {
-  --pico-brand: #00C9A7;          /* primary cyan-teal */
-  --pico-brand-hover: #06D6A0;    /* hover state */
-  --pico-brand-active: #00B395;   /* pressed / active */
+  /* Kept in lockstep with --accent above (AA 4.5:1 under white text). */
+  --pico-brand: #088066;          /* primary cyan-teal */
+  --pico-brand-hover: #066B55;    /* hover state — darker, still AA */
+  --pico-brand-active: #055C48;   /* pressed / active */
   --pico-brand-soft-bg: #E0FAF3;  /* selected card / tag bg */
-  --pico-brand-soft-fg: #009B82;  /* text on soft-bg */
+  --pico-brand-soft-fg: #067A5E;  /* text on soft-bg */
   --pico-brand-deep: #006D5B;     /* monochrome logo on light bg */
-  --pico-brand-glow: rgba(0, 201, 167, 0.18); /* halo for focus / send glow */
+  --pico-brand-glow: rgba(8, 128, 102, 0.18); /* halo for focus / send glow */
 }
 
 :root[data-theme="dark"] {

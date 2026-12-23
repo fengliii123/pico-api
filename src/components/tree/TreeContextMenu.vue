@@ -41,11 +41,14 @@ const { t } = useI18n()
       @click.stop
     >
       <template v-if="kind === 'folder' && targetId">
-        <li @click="emit('action', 'new-subfolder', targetId)">
-          <FolderAddOutlined /> {{ t.newFolder }}
-        </li>
+        <!-- Requests outnumber folders in day-to-day use — creation actions
+             come first, request before folder (mirrors the empty-state and
+             command-palette ordering). -->
         <li @click="emit('action', 'new-request', targetId)">
           <FileAddOutlined /> {{ t.newRequest }}
+        </li>
+        <li @click="emit('action', 'new-subfolder', targetId)">
+          <FolderAddOutlined /> {{ t.newFolder }}
         </li>
         <li @click="emit('action', 'rename-folder', targetId)">
           <EditOutlined /> {{ t.rename }}
@@ -75,11 +78,11 @@ const { t } = useI18n()
         </li>
       </template>
       <template v-else>
-        <li @click="emit('action', 'new-root-folder', null)">
-          <FolderAddOutlined /> {{ t.newFolder }}
-        </li>
         <li @click="emit('action', 'new-root-request', null)">
           <FileAddOutlined /> {{ t.newRequest }}
+        </li>
+        <li @click="emit('action', 'new-root-folder', null)">
+          <FolderAddOutlined /> {{ t.newFolder }}
         </li>
       </template>
     </ul>

@@ -483,6 +483,7 @@ function onCellKeydown(e: KeyboardEvent, idx: number, col: 'key' | 'value') {
         <Checkbox
           :checked="row.enabled"
           :disabled="disabled"
+          :aria-label="t.rowToggle"
           @update:checked="(v: boolean) => toggleEnabled(idx, v)"
         />
       </span>
@@ -837,7 +838,8 @@ function onCellKeydown(e: KeyboardEvent, idx: number, col: 'key' | 'value') {
   height: 32px;
   border: none !important;
   background: var(--bg-muted);
-  color: var(--accent);
+  /* Text-on-muted needs the strong variant — --accent lands at 4.48:1. */
+  color: var(--accent-soft-fg);
   font-weight: 500;
   border-radius: 4px;
   transition: background-color 0.1s, color 0.1s;

@@ -1,15 +1,20 @@
 // Shared HTTP-method → color map used by MethodDropdown, collection tree,
 // and history badges so method colors stay consistent across the UI.
+//
+// Values are CSS variables, not raw hex: light themes need darkened
+// text-on-light colors (AA 4.5:1) while the dark theme re-brightens them
+// — theme.css defines --method-* per theme. Inline `style="color: var(--)"`
+// works in all three consumers.
 export const METHOD_COLORS: Record<string, string> = {
-  GET: '#52c41a',     // green
-  POST: '#fa8c16',    // orange
-  PUT: '#1890ff',     // blue
-  PATCH: '#722ed1',   // purple
-  DELETE: '#f5222d',  // red
-  HEAD: '#8c8c8c',
-  OPTIONS: '#8c8c8c'
+  GET: 'var(--method-get)',
+  POST: 'var(--method-post)',
+  PUT: 'var(--method-put)',
+  PATCH: 'var(--method-patch)',
+  DELETE: 'var(--method-delete)',
+  HEAD: 'var(--method-generic)',
+  OPTIONS: 'var(--method-generic)'
 }
 
 export function methodColor(m: string | undefined): string {
-  return (m && METHOD_COLORS[m.toUpperCase()]) ?? '#8c8c8c'
+  return (m && METHOD_COLORS[m.toUpperCase()]) ?? 'var(--method-generic)'
 }

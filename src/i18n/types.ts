@@ -93,6 +93,7 @@ export interface Translations {
   // Settings
   settings: string
   autoSaveHistory: string
+  rowToggle: string
   sendBrowserCookies: string
   keyboardShortcuts: string
 
