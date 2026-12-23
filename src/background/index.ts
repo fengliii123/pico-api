@@ -465,7 +465,12 @@ async function runStreamingFetch(
 
     return { id: payload.id, ok: true }
   } catch (e: any) {
-    port?.postMessage({ type: 'error', message: e?.message ?? 'Network error', errorKind: e?.name === 'AbortError' ? 'aborted' : 'unknown' })
+    port?.postMessage({
+      type: 'error',
+      message: e?.message ?? 'Network error',
+      errorKind: e?.name === 'AbortError' ? 'aborted' : 'unknown',
+      netError: (e as any)?.netError
+    })
     port?.disconnect()
 
     const err: ResponseError = {
