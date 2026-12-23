@@ -142,6 +142,31 @@ test('dark theme paints CodeMirror via CSS variables', async ({ page }) => {
   await expect(token).toHaveCSS('color', 'rgb(124, 169, 255)')
 })
 
+test('switching to a saved raw-body request must NOT flag it unsaved', async ({ page }) => {
+  // Regression: loading a POST draft re-created the CodeMirror doc, whose
+  // programmatic dispatch echoed back through the update listener as a
+  // body "edit" — every opened raw-body request showed the unsaved dot.
+  await page.addInitScript(() => {
+    localStorage.setItem('mp2:onboarded', '1')
+  })
+  await page.goto('/options.html')
+  const echoPost = page.locator('.tree-row').filter({ hasText: /echo a post|回显/i }).first()
+  await expect(echoPost).toBeVisible({ timeout: 15_000 })
+  await echoPost.click()
+  const getUser = page.locator('.tree-row').filter({ hasText: /demo user|演示/i }).first()
+  await expect(getUser).toBeVisible({ timeout: 15_000 })
+  await getUser.click()
+  await expect(page.locator('.req-tab-dirty')).toHaveCount(0, { timeout: 5_000 })
+  await echoPost.click()
+  await expect(page.locator('.req-tab-dirty')).toHaveCount(0, { timeout: 5_000 })
+  // A real edit must still flag the tab.
+  const cm = page.locator('.raw-editor-cm .cm-content')
+  await cm.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('{"edited":true}')
+  await expect(page.locator('.req-tab-dirty').first()).toBeVisible({ timeout: 5_000 })
+})
+
 test('json autocompletion suggests prior keys', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('mp2:onboarded', '1')

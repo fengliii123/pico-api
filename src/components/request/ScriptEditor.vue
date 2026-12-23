@@ -118,6 +118,8 @@ onMounted(() => {
       preRequestRef.value,
       props.modelValue.preRequest,
       (value) => {
+        // Programmatic-dispatch echo guard — see BodyEditor's identical fix.
+        if (value === props.modelValue.preRequest) return
         emit('update:modelValue', { ...props.modelValue, preRequest: value })
       }
     )
@@ -128,6 +130,7 @@ onMounted(() => {
       postResponseRef.value,
       props.modelValue.postResponse,
       (value) => {
+        if (value === props.modelValue.postResponse) return
         emit('update:modelValue', { ...props.modelValue, postResponse: value })
       }
     )

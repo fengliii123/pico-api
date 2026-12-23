@@ -363,7 +363,15 @@ function createRawEditor(): EditorView | null {
       placeholder(t.value.requestBodyPlaceholder),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
-          rawText.value = update.state.doc.toString()
+          const text = update.state.doc.toString()
+          // Short-circuit equal values: the modelValue watcher above
+          // replaces the whole doc on draft load, and that programmatic
+          // dispatch IS a docChanged update. Emitting the identical text
+          // back would fire setBody → markEdited and falsely flag every
+          // opened raw-body request as unsaved.
+          if (text !== props.modelValue.rawText) {
+            rawText.value = text
+          }
         }
       }),
       // Theme-aware chrome — mirrors ScriptEditor's theme block: every
