@@ -78,6 +78,7 @@ export const zhCN: Translations = {
   errConnectRemote: '无法连接 {host}——请求已发出但没有任何响应（DNS、网络问题，或服务已宕机）。',
   errDnsMessage: '{host} 的 DNS 解析失败。',
   errTlsMessage: 'TLS 握手失败（证书过期或自签名？）。',
+  netErrorCode: '网络错误码',
   sendBrowserCookies: '发送浏览器 Cookie',
   keyboardShortcuts: '快捷键',
 

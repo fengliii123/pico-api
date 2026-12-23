@@ -224,6 +224,11 @@ export interface ResponseError {
   // `message` stays the English fallback so non-UI consumers (history,
   // scripts) keep readable text regardless of interface language.
   params?: Record<string, string>
+  // Network-layer failure code observed via webRequest (net::ERR_CONNECTION_REFUSED,
+  // net::ERR_NAME_NOT_RESOLVED, …). fetch() itself rejects with a bare
+  // TypeError; only webRequest sees the precise cause. Absent on the
+  // plain-web path (no chrome API) and for successful requests.
+  netError?: string
   // The original browser error message, kept around for the advanced
   // details panel (DevTools users want the raw reason).
   originalMessage?: string

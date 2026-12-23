@@ -78,6 +78,15 @@ const c = (globalThis as any).chrome as
         updateSessionRules: (opts: { addRules?: unknown[]; removeRuleIds?: number[] }) => Promise<void>
         getSessionRules: () => Promise<Array<{ id: number }>>
       }
+      webRequest?: {
+        onErrorOccurred: {
+          addListener: (
+            cb: (details: { url: string; tabId: number; error?: string }) => void,
+            filter?: { urls?: string[]; types?: string[] }
+          ) => void
+          removeListener: (cb: (details: { url: string; tabId: number; error?: string }) => void) => void
+        }
+      }
     }
 
 // Rebuild a Blob body that the options page base64-encoded for transport
@@ -155,6 +164,41 @@ async function removeStrippedHeaderRule(id: number | null): Promise<void> {
   } catch { /* already gone */ }
 }
 
+// Observe the network-layer failure code for one outgoing SW fetch.
+// fetch() rejects with a bare TypeError; the precise cause (net::ERR_CONNECTION_REFUSED,
+// net::ERR_NAME_NOT_RESOLVED, …) is only visible to webRequest. The watcher
+// matches the exact URL of requests our own SW initiated (tabId === -1,
+// xmlhttprequest) and resolves once with the code; `done()` detaches when
+// the fetch settles without an error so nothing leaks.
+function watchNetError(url: string): { promise: Promise<string | null>; done: () => void } {
+  if (!c?.webRequest?.onErrorOccurred) return { promise: Promise.resolve<string | null>(null), done: () => {} }
+  let listener!: (details: { url: string; tabId: number; error?: string }) => void
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let settled = false
+  const cleanup = () => {
+    if (settled) return
+    settled = true
+    if (timer) clearTimeout(timer)
+    try { c.webRequest!.onErrorOccurred.removeListener(listener) } catch { /* already gone */ }
+  }
+  const promise = new Promise<string | null>(resolve => {
+    listener = details => {
+      if (settled || details.url !== url || details.tabId !== -1) return
+      cleanup()
+      resolve(details.error ?? null)
+    }
+    try {
+      c.webRequest!.onErrorOccurred.addListener(listener, { urls: ['<all_urls>'], types: ['xmlhttprequest'] })
+    } catch {
+      settled = true
+      resolve(null)
+    }
+    // Safety valve: never hold a listener (or the promise) forever.
+    timer = setTimeout(() => { cleanup(); resolve(null) }, 60_000)
+  })
+  return { promise, done: cleanup }
+}
+
 // Session rules outlive the service worker: one left behind by a worker
 // killed mid-fetch would keep mutating headers for that URL until the
 // browser restarts. On a cold start there can be no in-flight fetch of
@@ -214,7 +258,22 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
     const combined = mergeAbortSignals(cancelCtrl.signal, timeoutCtrl?.signal)
     if (combined) init.signal = combined
 
-    const res = await fetch(payload.req.url, init)
+    const netWatch = watchNetError(payload.req.url)
+    let res: Response
+    try {
+      res = await fetch(payload.req.url, init)
+    } catch (e) {
+      // fetch() only says "Failed to fetch" — surface the real network-layer
+      // code (net::ERR_CONNECTION_REFUSED, …) captured by webRequest.
+      const netCode = await Promise.race([
+        netWatch.promise,
+        new Promise<null>(r => setTimeout(() => r(null), 300))
+      ])
+      netWatch.done()
+      ;(e as any).netError = netCode ?? undefined
+      throw e
+    }
+    netWatch.done()
 
     // redirect:'manual' in a service worker yields an opaqueredirect-
     // filtered response (status 0, empty headers/body). We can't recover
@@ -289,7 +348,8 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
             : (e?.message ?? 'Network error'),
           errorKind: e?.name === 'AbortError' ? 'aborted' : 'unknown',
           cause: e,
-          originalMessage: String(e?.message ?? 'Network error')
+          originalMessage: String(e?.message ?? 'Network error'),
+          netError: (e as any)?.netError
         }
     return { ok: false, error: err }
   } finally {
@@ -330,7 +390,20 @@ async function runStreamingFetch(
       init.body = streamBody
     }
 
-    const res = await fetch(payload.req.url, init)
+    const netWatch = watchNetError(payload.req.url)
+    let res: Response
+    try {
+      res = await fetch(payload.req.url, init)
+    } catch (e) {
+      const netCode = await Promise.race([
+        netWatch.promise,
+        new Promise<null>(r => setTimeout(() => r(null), 300))
+      ])
+      netWatch.done()
+      ;(e as any).netError = netCode ?? undefined
+      throw e
+    }
+    netWatch.done()
 
     const headersOut: Array<[string, string]> = []
     res.headers.forEach((v, k) => headersOut.push([k, v]))
@@ -398,7 +471,8 @@ async function runStreamingFetch(
     const err: ResponseError = {
       message: e?.name === 'AbortError' ? 'Request aborted' : (e?.message ?? 'Network error'),
       errorKind: e?.name === 'AbortError' ? 'aborted' : 'unknown',
-      originalMessage: String(e?.message ?? 'Network error')
+      originalMessage: String(e?.message ?? 'Network error'),
+      netError: (e as any)?.netError
     }
     return { id: payload.id, ok: false, error: err }
   } finally {

@@ -31,7 +31,8 @@
   },
   "permissions": [
     "cookies",
-    "declarativeNetRequest"
+    "declarativeNetRequest",
+    "webRequest"
   ],
   "host_permissions": [
     "<all_urls>"

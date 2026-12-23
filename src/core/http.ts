@@ -356,7 +356,8 @@ async function executeViaBridge(req: NormalizedRequest, opts: ExecuteOptions): P
     ...reply.error,
     message: reply.error.errorKind === 'aborted' ? reply.error.message : refined.message,
     errorKind: reply.error.errorKind === 'aborted' ? 'aborted' : refined.kind,
-    params: refined.params
+    params: refined.params,
+    netError: reply.error.netError
   } satisfies ResponseError
 }
 
@@ -471,6 +472,7 @@ async function executeStreamingViaBridge(
         message: msg.errorKind === 'aborted' ? msg.message : refined.message,
         errorKind: msg.errorKind === 'aborted' ? 'aborted' : refined.kind,
         params: refined.params,
+        netError: msg.netError,
         originalMessage: msg.message
       })
       port?.disconnect()

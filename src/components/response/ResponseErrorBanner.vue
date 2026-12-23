@@ -62,6 +62,10 @@ const errorIcon = computed(() => {
         <component :is="errorIcon" />
       </template>
     </Alert>
+    <div v-if="state.netError" class="net-code">
+      <span class="net-code-label">{{ t.netErrorCode }}</span>
+      <code class="net-code-value">{{ state.netError }}</code>
+    </div>
     <div class="error-hints">
       <div v-if="state.errorKind === 'cors'" class="error-hint">
         <strong>{{ t.whyThisHappens }}</strong> {{ t.corsHintDetail }}
@@ -128,6 +132,29 @@ const errorIcon = computed(() => {
   padding: 32px;
   flex-direction: column;
   gap: 12px;
+}
+.net-code {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.net-code-label {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+.net-code-value {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--status-danger);
+  word-break: break-all;
 }
 .error-hints {
   width: 100%;
