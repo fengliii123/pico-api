@@ -3,10 +3,11 @@ import { hasExtensionRuntime } from './env'
 
 // Headers the browser refuses to let us set via fetch / XHR (mirrors the
 // Postman Legacy banned list). Only meaningful for the direct page-fetch
-// path — the extension's service-worker fetch is privileged and CAN set
-// these (Cookie / User-Agent / Referer are often the whole point when
-// replaying a "copy as cURL" from DevTools), so processHeaders keeps them
-// whenever the request will go out through the SW bridge.
+// path — on the extension path processHeaders keeps them so the service
+// worker can send them: Origin goes out as a normal header, while
+// Cookie / Referer / User-Agent (which Chrome's network stack strips from
+// SW fetches regardless) are re-injected at the network layer via
+// declarativeNetRequest — see core/dnrHeaders.ts.
 export const BANNED_HEADERS: ReadonlySet<string> = new Set([
   'accept-charset',
   'accept-encoding',

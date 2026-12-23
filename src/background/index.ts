@@ -10,6 +10,7 @@ import { mergeAbortSignals } from '../core/abortSignals'
 import { base64ToBytes, bytesToBase64 } from '../core/binaryTransport'
 import { parseSetCookies } from '../core/cookies'
 import type { ParsedCookie } from '../core/cookies'
+import { buildStrippedHeaderRule } from '../core/dnrHeaders'
 
 type MessageType = 'fetch' | 'fetch:abort' | 'fetch:streaming'
 
@@ -73,6 +74,10 @@ const c = (globalThis as any).chrome as
       cookies?: {
         getAll: (details: { url: string }) => Promise<Array<{ name: string; value: string }>>
       }
+      declarativeNetRequest?: {
+        updateSessionRules: (opts: { addRules?: unknown[]; removeRuleIds?: number[] }) => Promise<void>
+        getSessionRules: () => Promise<Array<{ id: number }>>
+      }
     }
 
 // Rebuild a Blob body that the options page base64-encoded for transport
@@ -122,6 +127,49 @@ async function buildBrowserCookieHeader(url: string): Promise<string | null> {
   }
 }
 
+// Cookie / Referer / User-Agent never reach the wire when set via fetch
+// headers from a service worker — the network stack strips them (see
+// core/dnrHeaders.ts). Register a session DNR rule that sets them at the
+// network layer, scoped to this exact URL, for the duration of the fetch.
+let nextDnrRuleId = 1
+
+async function injectStrippedHeaders(url: string, headers: Record<string, string>): Promise<number | null> {
+  if (!c?.declarativeNetRequest?.updateSessionRules) return null
+  const rule = buildStrippedHeaderRule(nextDnrRuleId, url, headers)
+  if (!rule) return null
+  try {
+    await c.declarativeNetRequest.updateSessionRules({ addRules: [rule] })
+    nextDnrRuleId++
+    return rule.id
+  } catch {
+    // DNR unavailable or rule rejected (e.g. non-ASCII urlFilter edge) —
+    // degrade to plain-fetch behaviour instead of failing the request.
+    return null
+  }
+}
+
+async function removeStrippedHeaderRule(id: number | null): Promise<void> {
+  if (id == null || !c?.declarativeNetRequest?.updateSessionRules) return
+  try {
+    await c.declarativeNetRequest.updateSessionRules({ removeRuleIds: [id] })
+  } catch { /* already gone */ }
+}
+
+// Session rules outlive the service worker: one left behind by a worker
+// killed mid-fetch would keep mutating headers for that URL until the
+// browser restarts. On a cold start there can be no in-flight fetch of
+// ours, so every session rule present is a leftover — all session rules in
+// this extension come from this module, so clearing all is safe here.
+void (async () => {
+  if (!c?.declarativeNetRequest) return
+  try {
+    const rules = await c.declarativeNetRequest.getSessionRules()
+    if (rules.length > 0) {
+      await c.declarativeNetRequest.updateSessionRules({ removeRuleIds: rules.map(r => r.id) })
+    }
+  } catch { /* permission not yet granted or API unavailable */ }
+})()
+
 async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: ResponsePayload } | { ok: false; error: ResponseError }> {
   const t0 = performance.now()
   const cancelCtrl = new AbortController()
@@ -136,8 +184,10 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
   }, 20_000)
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   let timedOut = false
+  let dnrRuleId: number | null = null
   try {
     const headers = await resolveHeaders(payload.req, payload.options?.sendBrowserCookies)
+    dnrRuleId = await injectStrippedHeaders(payload.req.url, headers)
 
     // Reconstruct Blob body if the options page base64-encoded it for
     // transport (sendMessage can't carry Blob directly).
@@ -243,6 +293,7 @@ async function runFetch(payload: FetchPayload): Promise<{ ok: true; result: Resp
         }
     return { ok: false, error: err }
   } finally {
+    await removeStrippedHeaderRule(dnrRuleId)
     clearInterval(keepAlive)
     if (timeoutId) clearTimeout(timeoutId)
     inflightFetches.delete(payload.id)
@@ -259,9 +310,11 @@ async function runStreamingFetch(
 
   // Find the port for this streaming request.
   const port = streamingPorts.get(payload.id)
+  let dnrRuleId: number | null = null
 
   try {
     const headers = await resolveHeaders(payload.req, payload.options?.sendBrowserCookies)
+    dnrRuleId = await injectStrippedHeaders(payload.req.url, headers)
 
     const init: RequestInit = {
       method: payload.req.method,
@@ -349,6 +402,7 @@ async function runStreamingFetch(
     }
     return { id: payload.id, ok: false, error: err }
   } finally {
+    await removeStrippedHeaderRule(dnrRuleId)
     inflightFetches.delete(payload.id)
   }
 }
