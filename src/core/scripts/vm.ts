@@ -35,6 +35,8 @@ export interface PmApi {
   response: {
     json(): any
     text(): string
+    /** Postman's canonical status accessor — alias of status. */
+    code: number
     status: number
     statusText: string
     headers: Record<string, string>
@@ -375,6 +377,9 @@ export function createPmApi(
     response: {
       json() { return responseJson },
       text() { return responseText },
+      // Postman scripts universally read pm.response.code — omitting it
+      // made migrated scripts fail with `expected undefined`.
+      get code() { return response?.status ?? 0 },
       get status() { return response?.status ?? 0 },
       get statusText() { return response?.statusText ?? '' },
       get headers() { return responseHeaders },
