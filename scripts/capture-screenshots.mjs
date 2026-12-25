@@ -299,6 +299,22 @@ try {
   fs.mkdirSync(heroDir, { recursive: true })
   await page.screenshot({ path: path.join(heroDir, 'hero-1280x800.png'), fullPage: false })
   console.log(`hero: docs/assets/hero-1280x800.png`)
+
+  // docs/assets legacy-named views — same filenames kept so any external
+  // links stay valid; content refreshed from the current build.
+  await page.screenshot({ path: path.join(heroDir, 'main-tree-view.png'), fullPage: false })
+  console.log(`docs: docs/assets/main-tree-view.png`)
+  await urlInput.fill(`${BASE_URL}/repos/vuejs/core`)
+  await sendBtn.click()
+  await page.waitForTimeout(2500)
+  await switchToTreeView()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: path.join(heroDir, 'json-tree-view.png'), fullPage: false })
+  console.log(`docs: docs/assets/json-tree-view.png`)
+  // Refresh the docs copies of the promo tiles too (CWS originals live in store/).
+  fs.copyFileSync(path.resolve(PROJECT_ROOT, 'store', 'promo-440x280.png'), path.join(heroDir, 'promo-440x280.png'))
+  fs.copyFileSync(path.resolve(PROJECT_ROOT, 'store', 'marquee-1400x560.png'), path.join(heroDir, 'marquee-1400x560.png'))
+  console.log('docs: promo/marquee copies refreshed')
   await page.setViewportSize({ width: UI_W, height: UI_H })
 
   console.log('\nPhase 1 done (raw UI shots).')
