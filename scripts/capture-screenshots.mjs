@@ -276,6 +276,30 @@ try {
   await page.waitForTimeout(2500)
   await shot('5-local-first')
 
+  // =========================================================
+  // Raw shot 6 — precise error diagnostics (net::ERR code chip)
+  // =========================================================
+  await urlInput.fill('http://127.0.0.1:59999/v1/promotion/downloadQrCodeZip')
+  await sendBtn.click()
+  await page.locator('.response-error').waitFor({ timeout: 15_000 })
+  await page.waitForTimeout(600)
+  await shot('6-error-diagnostics')
+
+  // =========================================================
+  // Hero — 1280x800 pure UI shot for the docs landing page
+  // =========================================================
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await urlInput.fill(`${BASE_URL}/users/1`)
+  await sendBtn.click()
+  await page.waitForTimeout(2500)
+  await switchToTreeView()
+  await page.waitForTimeout(400)
+  const heroDir = path.resolve(PROJECT_ROOT, 'docs', 'assets')
+  fs.mkdirSync(heroDir, { recursive: true })
+  await page.screenshot({ path: path.join(heroDir, 'hero-1280x800.png'), fullPage: false })
+  console.log(`hero: docs/assets/hero-1280x800.png`)
+  await page.setViewportSize({ width: UI_W, height: UI_H })
+
   console.log('\nPhase 1 done (raw UI shots).')
 } finally {
   await context.close()
@@ -309,6 +333,11 @@ const SHOTS = [
     raw: '5-local-first',
     headline: 'Everything stays on your machine',
     sub: 'Local-first · Open source · No tracking'
+  },
+  {
+    raw: '6-error-diagnostics',
+    headline: 'See the real reason when a request fails',
+    sub: 'Network error codes · Precise diagnostics · No guessing'
   }
 ]
 
@@ -320,7 +349,7 @@ function bannerHtml(shot) {
     .wrap { width: ${UI_W}px; }
     .banner {
       height: ${BANNER_H}px; background: #0f172a;
-      border-bottom: 4px solid #00B894;
+      border-bottom: 4px solid #088066;
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 56px; box-sizing: border-box;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
@@ -329,7 +358,7 @@ function bannerHtml(shot) {
     .text p { font-size: 18px; color: #2EE6C2; margin-top: 8px; font-weight: 600; letter-spacing: 0.1px; }
     .logo { display: flex; align-items: center; gap: 14px; }
     .logo .mark {
-      width: 54px; height: 54px; border-radius: 12px; background: #00B894;
+      width: 54px; height: 54px; border-radius: 12px; background: #088066;
       color: #fff; font-weight: 900; font-size: 32px;
       display: flex; align-items: center; justify-content: center;
     }

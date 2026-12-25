@@ -4,6 +4,32 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] — 2026-12-25
+
+### Added
+
+- **Browser-level network error codes in error results**: when a request
+  fails, the UI now shows the real cause (net::ERR_CONNECTION_REFUSED,
+  net::ERR_NAME_NOT_RESOLVED, …) observed via webRequest, next to a
+  plain-language explanation — no more guessing from a bare
+  "Failed to fetch".
+- Localized error messages: the classified failure reasons render in the
+  interface language (English / 简体中文).
+- Context menu near the bottom of the tree now flips up instead of
+  running off-screen (both request and folder menus).
+- Promotional screenshots and the landing-page hero regenerated from the
+  current UI, including a new precise-error-diagnostics shot.
+
+### Fixed
+
+- Opening a request with a body no longer flags it as unsaved: the
+  CodeMirror document replacement on load echoed back through the update
+  listener as a phantom edit (GET was unaffected; every raw-body request
+  showed the unsaved dot on open and on tab switches).
+- Restoring a request from history no longer flags it as unsaved —
+  restoring is opening, not editing; the dot appears on the first real
+  edit while keeping the restored content across tab switches.
+
 ## [2.0.0] — 2026-12-23
 
 ### Fixed
