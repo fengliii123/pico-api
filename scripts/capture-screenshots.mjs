@@ -22,6 +22,7 @@
 //   5-local-first.png          ← collections + history in the sidebar
 
 import { chromium } from 'playwright'
+import { processedLogoDataUri } from './process-logo.mjs'
 import http from 'node:http'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -368,7 +369,7 @@ function bannerHtml(shot) {
     <div class="wrap">
       <div class="banner">
         <div class="text"><h1>${esc(shot.headline)}</h1><p>${esc(shot.sub)}</p></div>
-        <div class="logo"><div class="mark">P</div><div class="name">Pico API</div></div>
+        <div class="logo"><img class="mark" src="${logoDataUri}" alt=""><div class="name">Pico API</div></div>
       </div>
       <img src="${shot.raw}.png">
     </div>
@@ -377,11 +378,13 @@ function bannerHtml(shot) {
 
 const browser = await chromium.launch()
 const composePage = await browser.newPage({ viewport: { width: UI_W, height: BANNER_H + UI_H } })
+// Real paper-plane logo (white border stripped for the dark banner).
+const logoDataUri = await processedLogoDataUri(browser)
 for (const shot of SHOTS) {
   const htmlPath = path.join(RAW_DIR, `${shot.raw}-compose.html`)
   fs.writeFileSync(htmlPath, bannerHtml(shot))
   await composePage.goto(`file://${htmlPath}`)
-  await composePage.locator('img').waitFor({ state: 'visible' })
+  await composePage.locator('img').last().waitFor({ state: 'visible' })
   await composePage.waitForTimeout(120)
   const outPath = path.join(OUT_DIR, `${shot.raw}.png`)
   await composePage.screenshot({ path: outPath, fullPage: false })
