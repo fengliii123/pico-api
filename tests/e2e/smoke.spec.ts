@@ -167,6 +167,25 @@ test('switching to a saved raw-body request must NOT flag it unsaved', async ({ 
   await expect(page.locator('.req-tab-dirty').first()).toBeVisible({ timeout: 5_000 })
 })
 
+test('context menu near the viewport bottom stays fully visible', async ({ page }) => {
+  // Regression: the menu was anchored at the raw click point — right-
+  // clicking a tree node near the bottom pushed it off-screen.
+  await page.addInitScript(() => {
+    localStorage.setItem('mp2:onboarded', '1')
+  })
+  await page.setViewportSize({ width: 1000, height: 420 })
+  await page.goto('/options.html')
+  const row = page.locator('.tree-row').filter({ hasText: /demo user|演示/i }).first()
+  await expect(row).toBeVisible({ timeout: 15_000 })
+  await row.click({ button: 'right' })
+  const menu = page.locator('.ctx-menu')
+  await expect(menu).toBeVisible({ timeout: 5_000 })
+  const box = await menu.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.y).toBeGreaterThanOrEqual(0)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(420)
+})
+
 test('json autocompletion suggests prior keys', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('mp2:onboarded', '1')

@@ -4,6 +4,7 @@
 // `action` event with the action name; the parent dispatches to its own
 // business logic (create/rename/delete/duplicate/etc).
 
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   FolderAddOutlined,
   FileAddOutlined,
@@ -16,7 +17,7 @@ import {
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n/useI18n'
 
-defineProps<{
+const props = defineProps<{
   visible: boolean
   x: number
   y: number
@@ -30,6 +31,30 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+
+// Nodes at the bottom of the tree are the most common right-click target,
+// and a viewport-anchored menu would run off the bottom of the window.
+// Render at the click point first, measure the menu, then flip it up/left
+// when it would overflow (8px margin).
+const menuEl = ref<HTMLElement | null>(null)
+const pos = ref({ x: 0, y: 0 })
+
+watch(() => props.visible, async (v) => {
+  if (!v) return
+  pos.value = { x: props.x, y: props.y }
+  await nextTick()
+  const el = menuEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  let { x, y } = props
+  if (y + rect.height > window.innerHeight - 8) {
+    y = Math.max(8, window.innerHeight - rect.height - 8)
+  }
+  if (x + rect.width > window.innerWidth - 8) {
+    x = Math.max(8, window.innerWidth - rect.width - 8)
+  }
+  pos.value = { x, y }
+})
 </script>
 
 <template>
@@ -37,7 +62,8 @@ const { t } = useI18n()
     <ul
       v-if="visible"
       class="ctx-menu"
-      :style="{ left: x + 'px', top: y + 'px' }"
+      ref="menuEl"
+      :style="{ left: pos.x + 'px', top: pos.y + 'px' }"
       @click.stop
     >
       <template v-if="kind === 'folder' && targetId">
