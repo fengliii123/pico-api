@@ -240,6 +240,18 @@ async function importOpenApi() {
           parent = folderByTag.get(cacheKey) ?? null
           continue
         }
+        // Reuse an existing same-named folder under the same parent when
+        // present — re-importing (or importing into an already-organized
+        // tree) must merge into the existing structure, not sprinkle
+        // duplicate "促销 (1)" folders everywhere.
+        const existingChild = collStore.folderList.find(
+          f => f.parentId === parent && f.name === seg
+        )
+        if (existingChild) {
+          folderByTag.set(cacheKey, existingChild.id)
+          parent = existingChild.id
+          continue
+        }
         const folder = await collStore.createFolder(parent, seg)
         folderByTag.set(cacheKey, folder.id)
         parent = folder.id
