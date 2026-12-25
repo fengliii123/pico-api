@@ -219,13 +219,11 @@ async function importOpenApi() {
   let firstCreated: SavedRequest | null = null
 
   for (const op of p.operations) {
-    const key = `${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
-    if (existing.has(key)) {
-      skipped++
-      continue
-    }
-    existing.add(key)
-
+    // Folder creation happens BEFORE the duplicate check: a request that
+    // already exists elsewhere in the collection is skipped as a duplicate,
+    // but its folder path must still be created — otherwise every folder
+    // whose requests are all duplicates silently vanishes from the
+    // imported tree ("示例 skipped, but it had folders and requests").
     const tag = op.tag || ''
     let folderId: string | null = destinationFolder.value
     if (tag) {
@@ -258,6 +256,13 @@ async function importOpenApi() {
       }
       folderId = parent
     }
+
+    const key = `${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
+    if (existing.has(key)) {
+      skipped++
+      continue
+    }
+    existing.add(key)
 
     const created = await collStore.createRequest(folderId, {
       name: op.request.name,
