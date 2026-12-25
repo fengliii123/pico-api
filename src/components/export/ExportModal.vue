@@ -17,9 +17,10 @@ import { DownloadOutlined, CopyOutlined } from '@ant-design/icons-vue'
 import { useCollectionStore } from '@/stores/collection'
 import { useRequestStore } from '@/stores/request'
 import { exportOpenApi } from '@/core/openapi/export'
+import { fmt } from '@/i18n'
+import { useI18n } from '@/i18n/useI18n'
 import { downloadTextFile } from '@/utils/download'
 import FolderPicker from '@/components/tree/FolderPicker.vue'
-import { useI18n } from '@/i18n/useI18n'
 
 type Scope = 'single' | 'folder' | 'collection'
 
@@ -86,7 +87,14 @@ const exportedJson = computed(() => {
             requests: collStore.requestList,
             folders: collStore.folderList
           }
-    return exportOpenApi(opts)
+    const warnings: string[] = []
+    const json = exportOpenApi(opts, warnings)
+    if (warnings.length > 0) {
+      // Same method+path saved in multiple folders — OpenAPI allows one
+      // operation per method+path, so duplicates had to be dropped.
+      message.warning(fmt(t.value.exportDuplicatesWarning, { n: warnings.length }) + ' ' + warnings[0])
+    }
+    return json
   } catch (e: any) {
     return `// Error: ${e?.message ?? e}`
   }

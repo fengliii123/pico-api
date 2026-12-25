@@ -78,6 +78,7 @@ export const en: Translations = {
   errConnectRemote: 'Could not reach {host} — the request left the extension but got no response (DNS, network, or the host may be down).',
   errDnsMessage: 'DNS lookup failed for {host}.',
   errTlsMessage: 'TLS handshake failed (expired / self-signed cert?)',
+  exportDuplicatesWarning: 'Dropped {n} duplicate operation(s) — OpenAPI allows one per method+path. First dropped:',
   netErrorCode: 'Network error code',
   sendBrowserCookies: 'Send browser cookies',
   keyboardShortcuts: 'Keyboard Shortcuts',

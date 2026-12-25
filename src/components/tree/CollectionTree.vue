@@ -467,6 +467,7 @@ function menuExportOpenApi(id: string) {
     message.error(t.value.requestNotFound)
     return
   }
+  const warnings: string[] = []
   const json = exportOpenApi({
     scope: 'single',
     title: saved.name,

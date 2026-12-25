@@ -36,7 +36,13 @@ interface PathOp {
 }
 
 // Build an OpenAPI 3.0 document as a pretty-printed JSON string.
-export function exportOpenApi(opts: ExportOptions): string {
+// `warnings` (optional) collects non-fatal export notes — currently:
+// requests dropped because another request in the export already occupies
+// the same method+path (OpenAPI allows one operation per method+path).
+// The dropped request's tag path still lands in doc.tags so the importer
+// recreates its folder as a placeholder instead of silently losing the
+// tree shape.
+export function exportOpenApi(opts: ExportOptions, warnings?: string[]): string {
   const selected = pickSelection(opts)
   const folderById = new Map(opts.folders.map(f => [f.id, f]))
 
@@ -49,8 +55,8 @@ export function exportOpenApi(opts: ExportOptions): string {
     const method = r.method.toLowerCase()
     const folder = r.folderId ? folderById.get(r.folderId) : undefined
     const tagPath = folder ? folderTagPath(folder, folderById) : undefined
-    const operation = buildOperation(r, tagPath)
     if (tagPath && !usedTagPaths.includes(tagPath)) usedTagPaths.push(tagPath)
+    const operation = buildOperation(r, tagPath)
     const list = byPath.get(path) ?? []
     list.push({ path, method, operation })
     byPath.set(path, list)
@@ -60,10 +66,15 @@ export function exportOpenApi(opts: ExportOptions): string {
   for (const [path, ops] of byPath) {
     paths[path] = {}
     for (const op of ops) {
-      // OpenAPI forbids method conflicts inside the same path; the
-      // importer dedupes by (method, path) so this should never trip,
-      // but we leave a guard so a corrupted collection doesn't break export.
-      if (paths[path][op.method]) continue
+      // OpenAPI forbids method conflicts inside the same path: two
+      // requests sharing method+path (same endpoint saved in two folders)
+      // can only export the first. Surface the drop instead of hiding it.
+      if (paths[path][op.method]) {
+        warnings?.push(
+          `${op.method.toUpperCase()} ${path}（文件夹 ${op.operation.tags?.[0] ?? '未分组'}）与另一请求同方法+路径，OpenAPI 仅允许一个操作，仅导出第一个`
+        )
+        continue
+      }
       paths[path][op.method] = op.operation
     }
   }

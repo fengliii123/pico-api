@@ -99,6 +99,7 @@ export interface Translations {
   errConnectRemote: string
   errDnsMessage: string
   errTlsMessage: string
+  exportDuplicatesWarning: string
   netErrorCode: string
   sendBrowserCookies: string
   keyboardShortcuts: string

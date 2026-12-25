@@ -212,6 +212,35 @@ async function importOpenApi() {
   // Tag → folder id cache so multiple ops with the same tag share a folder.
   const folderByTag = new Map<string, string | null>()
 
+  // Folders whose requests were all dropped as duplicates still exist in
+  // the export's doc.tags — recreate them (empty) so the tree shape
+  // survives instead of silently vanishing.
+  async function ensureFolderPath(tag: string) {
+    let parent: string | null = destinationFolder.value
+    for (const seg of tagSegments(tag)) {
+      const cacheKey = (parent ?? '') + '/' + seg
+      if (folderByTag.has(cacheKey)) {
+        parent = folderByTag.get(cacheKey) ?? null
+        continue
+      }
+      const existingChild = collStore.folderList.find(
+        f => f.parentId === parent && f.name === seg
+      )
+      if (existingChild) {
+        folderByTag.set(cacheKey, existingChild.id)
+        parent = existingChild.id
+        continue
+      }
+      const folder = await collStore.createFolder(parent, seg)
+      folderByTag.set(cacheKey, folder.id)
+      parent = folder.id
+    }
+    return parent
+  }
+  for (const tagPath of p.tagOnlyFolders ?? []) {
+    await ensureFolderPath(tagPath)
+  }
+
   let imported = 0
   let skipped = 0
   // Load the first imported request into the editor so the user sees
@@ -227,34 +256,7 @@ async function importOpenApi() {
     const tag = op.tag || ''
     let folderId: string | null = destinationFolder.value
     if (tag) {
-      // A tag carries the full folder path with '/' separators
-      // ("Parent/Child") — recreate the nesting level by level under the
-      // user-chosen destination so exports of nested trees round-trip as
-      // nested trees (external tools use the same convention).
-      let parent: string | null = destinationFolder.value
-      for (const seg of tagSegments(tag)) {
-        const cacheKey = (parent ?? '') + '/' + seg
-        if (folderByTag.has(cacheKey)) {
-          parent = folderByTag.get(cacheKey) ?? null
-          continue
-        }
-        // Reuse an existing same-named folder under the same parent when
-        // present — re-importing (or importing into an already-organized
-        // tree) must merge into the existing structure, not sprinkle
-        // duplicate "促销 (1)" folders everywhere.
-        const existingChild = collStore.folderList.find(
-          f => f.parentId === parent && f.name === seg
-        )
-        if (existingChild) {
-          folderByTag.set(cacheKey, existingChild.id)
-          parent = existingChild.id
-          continue
-        }
-        const folder = await collStore.createFolder(parent, seg)
-        folderByTag.set(cacheKey, folder.id)
-        parent = folder.id
-      }
-      folderId = parent
+      folderId = (await ensureFolderPath(tag)) ?? folderId
     }
 
     const key = `${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`

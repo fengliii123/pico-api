@@ -37,6 +37,11 @@ export interface ImportedOperation {
 
 export interface ImportResultDetailed extends ImportResult {
   operations: ImportedOperation[]  // requests + their resolved tag
+  // Top-level doc.tags paths that no operation references (the exporter
+  // records a dropped duplicate's folder path there). The importer still
+  // recreates these folders so the tree shape survives — they come back
+  // as empty placeholders instead of silently disappearing.
+  tagOnlyFolders: string[]
   // The raw server URL from `servers[0].url` (or Swagger 2.0 host+basePath).
   // Exposed so the UI layer can drop it into the user's environment as
   // `baseUrl`. undefined when the spec has no servers/host (URLs are
@@ -180,11 +185,17 @@ export function parseOpenApi(raw: string): ImportResultDetailed {
   // The folder map / dedup happens in the store layer, which knows about
   // existing folders and existing (method, path) pairs. Here we just
   // expose what we parsed.
+  const referenced = new Set(operations.flatMap(o => (o.tag ? [o.tag] : [])))
+  const tagOnlyPaths = (doc.tags ?? [])
+    .map((t: any) => String(t?.name ?? '').trim())
+    .filter((name: string) => name && !referenced.has(name))
   return {
     requests: operations.map(o => o.request),
     operations,
     warnings,
-    baseUrlValue: baseUrl.full || undefined
+    baseUrlValue: baseUrl.full || undefined,
+    // Folder paths from doc.tags that no operation uses.
+    tagOnlyFolders: tagOnlyPaths
   }
 }
 
