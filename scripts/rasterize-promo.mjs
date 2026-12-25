@@ -8,6 +8,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { processedLogoDataUri } from './process-logo.mjs'
+import { readFile as readFileFs } from 'node:fs/promises'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const storeDir = join(here, '..', 'store')
@@ -27,8 +28,13 @@ try {
   // the SVG is self-contained when handed to setContent() (which has no base
   // URL for relative path resolution).
   const logoDataUri = await processedLogoDataUri(browser)
+  // Real UI shot (docs/assets/hero-1280x800.png — regenerated from the
+  // current build by capture-screenshots.mjs) inlined as a data URI.
+  const heroBuf = await readFileFs(join(here, '..', 'docs', 'assets', 'hero-1280x800.png'))
+  const heroDataUri = `data:image/png;base64,${heroBuf.toString('base64')}`
   let svg = await readFile(svgPath, 'utf8')
   svg = svg.replace('../public/icons/128.png', logoDataUri)
+  svg = svg.replace('__HERO_SHOT__', heroDataUri)
 
   const ctx = await browser.newContext({
     viewport: { width: W, height: H },
