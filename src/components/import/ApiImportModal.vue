@@ -15,7 +15,7 @@ import { useCollectionStore } from '@/stores/collection'
 import { useRequestStore } from '@/stores/request'
 import { useEnvironmentStore } from '@/stores/environment'
 import { fromCurl } from '@/core/curl'
-import { parseOpenApi } from '@/core/openapi/import'
+import { parseOpenApi, tagSegments } from '@/core/openapi/import'
 import FolderPicker from '@/components/tree/FolderPicker.vue'
 import type { DraftRequest, HttpMethod, SavedRequest } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
@@ -229,16 +229,22 @@ async function importOpenApi() {
     const tag = op.tag || ''
     let folderId: string | null = destinationFolder.value
     if (tag) {
-      if (folderByTag.has(tag)) {
-        folderId = folderByTag.get(tag) ?? null
-      } else {
-        // Tag-based sub-folder is created UNDER the user-chosen
-        // destination, so a big import lands as one tidy subtree rather
-        // than a flat dump at root.
-        const folder = await collStore.createFolder(destinationFolder.value, tag)
-        folderId = folder.id
-        folderByTag.set(tag, folder.id)
+      // A tag carries the full folder path with '/' separators
+      // ("Parent/Child") — recreate the nesting level by level under the
+      // user-chosen destination so exports of nested trees round-trip as
+      // nested trees (external tools use the same convention).
+      let parent: string | null = destinationFolder.value
+      for (const seg of tagSegments(tag)) {
+        const cacheKey = (parent ?? '') + '/' + seg
+        if (folderByTag.has(cacheKey)) {
+          parent = folderByTag.get(cacheKey) ?? null
+          continue
+        }
+        const folder = await collStore.createFolder(parent, seg)
+        folderByTag.set(cacheKey, folder.id)
+        parent = folder.id
       }
+      folderId = parent
     }
 
     const created = await collStore.createRequest(folderId, {

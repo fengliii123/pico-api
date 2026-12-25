@@ -102,6 +102,16 @@ function derefNode(node: any, doc: any, unresolved: Set<string>, depth = 0): any
   return out
 }
 
+// Split an operation tag into folder-path segments. The export side
+// writes full folder paths with '/' separators ("Parent/Child") — the
+// same convention Postman/Insomnia/Stoplight use — so importing those
+// tools' files rebuilds their folder tree too. Empty/duplicate segments
+// are dropped so a stray 'a//b' or trailing slash can't create junk
+// folders.
+export function tagSegments(tag: string): string[] {
+  return tag.split('/').map(seg => seg.trim()).filter(Boolean)
+}
+
 export function parseOpenApi(raw: string): ImportResultDetailed {
   const warnings: string[] = []
   let doc: any

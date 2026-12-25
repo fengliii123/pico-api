@@ -5,10 +5,13 @@
 // round-trippable — exporting and re-importing should reproduce the
 // original requests (modulo name collisions on tags).
 //
-// Folder membership becomes `tags[]`. We pick the immediate parent
-// folder's name as the tag; deeper ancestry is ignored because OpenAPI
-// tags are flat (you can do tag hierarchy via `tags` description
-// extensions, but that's well past MVP).
+// Folder membership becomes `tags[]`. OpenAPI tags are flat, so the
+// folder hierarchy is expressed with the Postman/Insomnia/Stoplight
+// convention: the tag is the folder's full path with '/' separators
+// ("Parent/Child"). The importer splits on '/' and rebuilds the nested
+// folders, which makes export → import round-trip the tree structure.
+// The used tag paths are also listed in the document's top-level `tags`
+// array so OpenAPI tooling shows them grouped.
 
 import type { SavedRequest, Folder, KeyValueRow, RequestBody } from '@/core/types'
 
@@ -40,11 +43,14 @@ export function exportOpenApi(opts: ExportOptions): string {
   // Group operations by path so multiple methods on the same path land
   // under one paths[path] object (required by OpenAPI structure).
   const byPath = new Map<string, PathOp[]>()
+  const usedTagPaths: string[] = []
   for (const r of selected) {
     const path = urlToPath(r.url)
     const method = r.method.toLowerCase()
     const folder = r.folderId ? folderById.get(r.folderId) : undefined
-    const operation = buildOperation(r, folder?.name)
+    const tagPath = folder ? folderTagPath(folder, folderById) : undefined
+    const operation = buildOperation(r, tagPath)
+    if (tagPath && !usedTagPaths.includes(tagPath)) usedTagPaths.push(tagPath)
     const list = byPath.get(path) ?? []
     list.push({ path, method, operation })
     byPath.set(path, list)
@@ -71,6 +77,12 @@ export function exportOpenApi(opts: ExportOptions): string {
     },
     paths
   }
+  if (usedTagPaths.length > 0) {
+    doc.tags = usedTagPaths.map(name => ({
+      name,
+      description: "Folder path; '/' separates nesting levels."
+    }))
+  }
 
   return JSON.stringify(doc, null, 2)
 }
@@ -91,12 +103,24 @@ function pickSelection(opts: ExportOptions): SavedRequest[] {
     const ids = new Set(opts.requestIds ?? [])
     return opts.requests.filter(r => ids.has(r.id))
   }
-  // 'folder' — requests whose folderId is in folderIds, OR descendants.
-  // For simplicity we only include the immediate-folder descendants;
-  // sub-folder requests live in their own folder and should be exported
-  // by selecting each sub-folder explicitly. This matches how OpenAPI
-  // tags work (flat).
-  const ids = new Set(opts.folderIds ?? [])
+  // 'folder' — requests in the selected folders AND all their descendant
+  // sub-folders (a nested tree must not require selecting every level).
+  const folderById = new Map(opts.folders.map(f => [f.id, f]))
+  const ids = new Set<string>(opts.folderIds ?? [])
+  // Expand descendants by walking parents: any folder whose ancestor
+  // chain hits a selected id joins the set.
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const f of opts.folders) {
+      if (ids.has(f.id)) continue
+      if (f.parentId !== null && ids.has(f.parentId)) {
+        ids.add(f.id)
+        grew = true
+      }
+    }
+  }
+  void folderById
   return opts.requests.filter(r => r.folderId !== null && ids.has(r.folderId))
 }
 
@@ -123,10 +147,24 @@ function urlToPath(url: string): string {
   return slash >= 0 ? noQuery.slice(slash) : '/'
 }
 
-function buildOperation(r: SavedRequest, folderName?: string): any {
+// Full folder path as the tag ('Parent/Child'), walking ancestors
+// top-down. Root-level requests have no folder → undefined (no tag).
+function folderTagPath(folder: Folder, folderById: Map<string, Folder>): string {
+  const names: string[] = []
+  let cur: Folder | undefined = folder
+  const guard = new Set<string>()
+  while (cur && !guard.has(cur.id)) {
+    guard.add(cur.id)
+    names.unshift(cur.name)
+    cur = cur.parentId ? folderById.get(cur.parentId) : undefined
+  }
+  return names.join('/')
+}
+
+function buildOperation(r: SavedRequest, tagPath?: string): any {
   const op: any = {}
   if (r.name) op.summary = r.name
-  if (folderName) op.tags = [folderName]
+  if (tagPath) op.tags = [tagPath]
 
   const parameters: any[] = []
   // Path parameters: any {name} in the URL pathname becomes a parameter
