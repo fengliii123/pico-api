@@ -134,7 +134,8 @@ async function copyToClipboard() {
 function download() {
   if (!exportedJson.value) return
   const safeTitle = (title.value.trim() || 'pico-api-export').replace(/[^\w-]+/g, '-')
-  downloadTextFile(`${safeTitle}.openapi.json`, exportedJson.value, 'application/json')
+  const ext = format.value === 'postman' ? 'postman_collection.json' : 'openapi.json'
+  downloadTextFile(`${safeTitle}.${ext}`, exportedJson.value, 'application/json')
 }
 </script>
 
