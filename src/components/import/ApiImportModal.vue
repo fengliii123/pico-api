@@ -778,14 +778,6 @@ function cancelNewFolder() {
   max-height: 280px;
   overflow-y: auto;
 }
-.import-api-modal-wrap .ant-modal-body {
-  /* Flex column: the content scrolls, the action row stays pinned —
-     sticky inside a scroll flow only helps once you scroll down. */
-  max-height: calc(100vh - 140px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 .import-scroll-area {
   flex: 1 1 auto;
   min-height: 0;
@@ -844,5 +836,20 @@ function cancelNewFolder() {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+}
+</style>
+
+<style>
+/* The antd Modal teleports its own wrapper elements (wrap div + modal
+   body) OUTSIDE the component root, so they never carry this component's
+   scoped attribute — the body clamp must live in an unscoped block. The
+   wrap class is unique to this modal, so the selector is safe. */
+.import-api-modal-wrap .ant-modal-body {
+  /* Flex column: the content area scrolls, the action row stays pinned
+     without participating in the scroll. */
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 </style>
