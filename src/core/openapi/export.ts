@@ -71,7 +71,7 @@ export function exportOpenApi(opts: ExportOptions, warnings?: string[]): string 
       // can only export the first. Surface the drop instead of hiding it.
       if (paths[path][op.method]) {
         warnings?.push(
-          `${op.method.toUpperCase()} ${path}（分组 ${op.operation.tags?.[0] ?? '未分组'}）与另一请求同方法+路径，OpenAPI 仅允许一个操作，仅导出第一个`
+          `${op.method.toUpperCase()} ${path}（文件夹 ${op.operation.tags?.[0] ?? '未分组'}）与另一请求同方法+路径，OpenAPI 仅允许一个操作，仅导出第一个`
         )
         continue
       }
