@@ -62,7 +62,7 @@ export const useCollectionStore = defineStore('collection', () => {
     }
   }
 
-  async function createFolder(parentId: string | null, name = 'New Folder'): Promise<Folder> {
+  async function createFolder(parentId: string | null, name = 'New Group'): Promise<Folder> {
     const conflict = nameConflict('folder', parentId, name)
     if (conflict) throw new Error(conflict)
     const siblings = folderList.value.filter(f => f.parentId === parentId)
