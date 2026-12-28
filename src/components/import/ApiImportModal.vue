@@ -293,16 +293,24 @@ async function importOpenApi() {
     }
     existing.add(key)
 
-    const created = await collStore.createRequest(folderId, {
-      name: op.request.name,
-      method: op.request.method as HttpMethod,
-      url: op.request.url,
-      headers: op.request.headers,
-      params: op.request.params,
-      body: op.request.body
-    })
-    if (!firstCreated) firstCreated = created
-    imported++
+    try {
+      const created = await collStore.createRequest(folderId, {
+        name: op.request.name,
+        method: op.request.method as HttpMethod,
+        url: op.request.url,
+        headers: op.request.headers,
+        params: op.request.params,
+        body: op.request.body
+      })
+      if (!firstCreated) firstCreated = created
+      imported++
+    } catch (e: any) {
+      // Same-name (or other per-request creation) conflicts skip this
+      // entry instead of aborting the whole import — matching the
+      // method+path dedupe behaviour above.
+      skipped++
+      continue
+    }
   }
 
   if (firstCreated) reqStore.loadFromSaved(firstCreated)
