@@ -18,6 +18,7 @@ export const en: Translations = {
   export: 'Export',
   format: 'Format',
   untaggedGroup: 'Ungrouped (root-level requests)',
+  previewTagsDetails: 'View folder breakdown',
   new: 'New',
   more: 'More',
   close: 'Close',

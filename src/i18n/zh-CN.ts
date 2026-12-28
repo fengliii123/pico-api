@@ -18,6 +18,7 @@ export const zhCN: Translations = {
   export: '导出',
   format: '格式',
   untaggedGroup: '未分组（根级请求）',
+  previewTagsDetails: '查看分组明细',
   new: '新建',
   more: '更多',
   close: '关闭',

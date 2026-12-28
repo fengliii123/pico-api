@@ -33,6 +33,7 @@ export interface Translations {
   export: string
   format: string
   untaggedGroup: string
+  previewTagsDetails: string
   new: string
   more: string
   close: string

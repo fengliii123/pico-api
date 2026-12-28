@@ -665,12 +665,15 @@ function cancelNewFolder() {
         <Tag color="orange">{{ tagCounts.length }} {{ t.unitTags }}</Tag>
         <Tag v-if="conflictCount > 0" color="red">{{ conflictCount }} {{ t.duplicatesSkipped }}</Tag>
       </div>
-      <div v-if="tagCounts.length > 0" class="preview-tags">
-        <span v-for="[tag, count] in tagCounts" :key="tag" class="preview-tag-row">
-          <span class="preview-tag-name">{{ tag }}</span>
-          <span class="preview-tag-count">{{ count }}</span>
-        </span>
-      </div>
+      <details v-if="tagCounts.length > 0" class="preview-tags-details">
+        <summary class="preview-tags-summary">{{ t.previewTagsDetails }}（{{ tagCounts.length }}）</summary>
+        <div class="preview-tags">
+          <span v-for="[tag, count] in tagCounts" :key="tag" class="preview-tag-row">
+            <span class="preview-tag-name">{{ tag }}</span>
+            <span class="preview-tag-count">{{ count }}</span>
+          </span>
+        </div>
+      </details>
     </div>
 
     <Alert v-if="error" type="error" :message="error" show-icon class="import-alert" />
@@ -806,11 +809,21 @@ function cancelNewFolder() {
   gap: 6px;
   margin-bottom: 8px;
 }
+.preview-tags-details {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.preview-tags-summary {
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-secondary);
+}
 .preview-tags {
   display: flex;
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
+  margin-top: 6px;
 }
 .preview-tag-row {
   display: flex;
