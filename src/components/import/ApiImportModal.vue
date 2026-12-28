@@ -142,12 +142,19 @@ watch([mode, text], () => {
   }
 })
 
-// Build the existing (method, pathname) set once per import so we can
-// dedup without scanning the collection for every operation.
-function existingKeySet(): Set<string> {
+// Build the existing (folder, method, pathname) set once per import so we
+// can dedup without scanning the collection for every operation. Scoped to
+// the DESTINATION FOLDER on purpose: re-importing a spec into the folders
+// it came from skips cleanly, while restoring the same spec into a fresh
+// folder imports everything (the collection-level scope used to skip
+// requests that lived anywhere else, which made round-trip restores lose
+// most of the tree).
+function existingKeysFor(folderId: string | null): Set<string> {
+  const prefix = `${folderId ?? ''}|`
   const s = new Set<string>()
   for (const r of collStore.requestList) {
-    s.add(`${r.method.toUpperCase()}|${pathnameOf(r.url)}`)
+    if ((r.folderId ?? '') + '|' !== prefix) continue
+    s.add(`${prefix}${r.method.toUpperCase()}|${pathnameOf(r.url)}`)
   }
   return s
 }
@@ -177,10 +184,10 @@ const tagCounts = computed(() => {
 const conflictCount = computed(() => {
   const p = openApiPreview.value
   if (!p) return 0
-  const existing = existingKeySet()
+  const existing = existingKeysFor(destinationFolder.value)
   let n = 0
   for (const op of p.operations) {
-    const key = `${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
+    const key = `${destinationFolder.value ?? ''}|${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
     if (existing.has(key)) n++
   }
   return n
@@ -208,7 +215,8 @@ async function importOpenApi() {
     await seedBaseUrlIntoEnvironment(p.baseUrlValue)
   }
 
-  const existing = existingKeySet()
+  // Folder-scoped duplicate set (see existingKeysFor above).
+  const existing = existingKeysFor(destinationFolder.value)
   // Tag → folder id cache so multiple ops with the same tag share a folder.
   const folderByTag = new Map<string, string | null>()
 
@@ -259,7 +267,7 @@ async function importOpenApi() {
       folderId = (await ensureFolderPath(tag)) ?? folderId
     }
 
-    const key = `${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
+    const key = `${folderId ?? ''}|${op.request.method.toUpperCase()}|${pathnameOf(op.request.url)}`
     if (existing.has(key)) {
       skipped++
       continue
