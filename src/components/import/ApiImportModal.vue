@@ -531,6 +531,7 @@ function cancelNewFolder() {
     wrap-class-name="import-api-modal-wrap"
     @cancel="open = false"
   >
+    <div class="import-scroll-area">
     <div class="import-mode-row">
       <Segmented
         v-model:value="mode"
@@ -684,6 +685,8 @@ function cancelNewFolder() {
       </ul>
     </Alert>
 
+    </div><!-- /import-scroll-area -->
+
     <div class="import-actions import-footer-sticky">
       <Button @click="open = false">{{ t.cancel }}</Button>
       <Button type="primary" :disabled="!text.trim()" @click="onImport">
@@ -776,12 +779,20 @@ function cancelNewFolder() {
   overflow-y: auto;
 }
 .import-api-modal-wrap .ant-modal-body {
+  /* Flex column: the content scrolls, the action row stays pinned —
+     sticky inside a scroll flow only helps once you scroll down. */
   max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.import-scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 .import-footer-sticky {
-  position: sticky;
-  bottom: -24px; /* cancel the body's bottom padding */
+  flex: 0 0 auto;
   margin: 0 -24px;
   padding: 12px 24px;
   background: var(--bg-base);
