@@ -109,8 +109,8 @@ const content = computed<VNode>(() => {
               onClick: () => pick(f.folderId)
             }, [
               f.folderId === null
-                ? h(FolderOpenOutlined, { style: { color: '#8c8c8c', marginRight: '6px' } })
-                : h(FolderOutlined, { style: { color: '#faad14', marginRight: '6px' } }),
+                ? h(FolderOpenOutlined, { style: { color: 'var(--text-tertiary)', marginRight: '6px' } })
+                : h(FolderOutlined, { style: { color: 'var(--status-warning)', marginRight: '6px' } }),
               h('span', { class: 'fp-item-name' }, f.name),
               h('span', { class: 'fp-item-spacer' }),
               h(CheckOutlined, {
@@ -154,8 +154,8 @@ const content = computed<VNode>(() => {
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #8c8c8c;
+  border-bottom: 1px solid var(--border-base);
+  color: var(--text-tertiary);
 }
 .fp-search-icon { font-size: 13px; }
 .fp-list { overflow-y: auto; max-height: 320px; }
@@ -168,10 +168,10 @@ const content = computed<VNode>(() => {
   white-space: nowrap;
   user-select: none;
 }
-.fp-item:hover { background: #f0f5ff; }
+.fp-item:hover { background: var(--bg-muted); }
 .fp-item-name { overflow: hidden; text-overflow: ellipsis; }
 .fp-item-spacer { flex: 1 1 auto; }
-.fp-item-check { color: #1890ff; font-size: 12px; }
+.fp-item-check { color: var(--accent); font-size: 12px; }
 </style>
 
 <style>

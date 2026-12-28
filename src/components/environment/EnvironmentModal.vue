@@ -368,7 +368,7 @@ const KEY_HINT = '{{key}}'
 .env-list {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid var(--border-base);
   padding-right: 12px;
 }
 .env-list-header {
@@ -386,19 +386,19 @@ const KEY_HINT = '{{key}}'
   font-size: 13px;
   border-radius: 4px;
   cursor: pointer;
-  color: #374151;
+  color: var(--text-secondary);
   user-select: none;
 }
-.env-list-item:hover { background: #f0f5ff; }
+.env-list-item:hover { background: var(--bg-muted); }
 .env-list-item.active {
-  background: #e6f4ff;
-  color: #0958d9;
+  background: var(--tag-info-bg);
+  color: var(--tag-info-fg);
   font-weight: 500;
 }
 .env-list-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .env-list-divider {
   height: 1px;
-  background: #f0f0f0;
+  background: var(--bg-muted);
   margin: 8px 0;
 }
 .env-editor { display: flex; flex-direction: column; min-width: 0; }
@@ -416,11 +416,11 @@ const KEY_HINT = '{{key}}'
 .env-editor-sub {
   display: block;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--text-tertiary);
   margin-top: 4px;
 }
 .env-editor-sub code {
-  background: #f0f0f0;
+  background: var(--bg-muted);
   padding: 1px 4px;
   border-radius: 3px;
   font-family: 'SF Mono', 'Menlo', monospace;

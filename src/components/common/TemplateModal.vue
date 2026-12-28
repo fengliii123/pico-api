@@ -570,11 +570,11 @@ function close() {
   border-radius: 3px;
 }
 
-.method-get { color: #52c41a; background: rgba(82, 196, 26, 0.1); }
-.method-post { color: #fa8c16; background: rgba(250, 140, 22, 0.1); }
-.method-put { color: #1890ff; background: rgba(24, 144, 255, 0.1); }
-.method-patch { color: #722ed1; background: rgba(114, 46, 209, 0.1); }
-.method-delete { color: #f5222d; background: rgba(245, 34, 45, 0.1); }
+.method-get { color: var(--method-get); background: rgba(82, 196, 26, 0.1); }
+.method-post { color: var(--method-post); background: rgba(250, 140, 22, 0.1); }
+.method-put { color: var(--method-put); background: rgba(24, 144, 255, 0.1); }
+.method-patch { color: var(--method-patch); background: rgba(114, 46, 209, 0.1); }
+.method-delete { color: var(--method-delete); background: rgba(245, 34, 45, 0.1); }
 
 .template-url-preview {
   color: var(--text-tertiary);
