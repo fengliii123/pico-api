@@ -799,8 +799,6 @@ function cancelNewFolder() {
   border: 1px solid var(--border-base);
   border-radius: 4px;
   background: var(--bg-muted);
-  max-height: 280px;
-  overflow-y: auto;
 }
 .preview-summary {
   display: flex;
@@ -812,8 +810,6 @@ function cancelNewFolder() {
   flex-direction: column;
   gap: 2px;
   font-size: 12px;
-  max-height: 120px;
-  overflow-y: auto;
 }
 .preview-tag-row {
   display: flex;
