@@ -17,6 +17,7 @@ export const en: Translations = {
   import: 'Import',
   export: 'Export',
   format: 'Format',
+  untaggedGroup: 'Ungrouped (root-level requests)',
   new: 'New',
   more: 'More',
   close: 'Close',

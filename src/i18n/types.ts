@@ -32,6 +32,7 @@ export interface Translations {
   import: string
   export: string
   format: string
+  untaggedGroup: string
   new: string
   more: string
   close: string

@@ -194,7 +194,7 @@ const tagCounts = computed(() => {
   if (!p) return []
   const m = new Map<string, number>()
   for (const op of p.operations) {
-    const tag = op.tag || '(untagged)'
+    const tag = op.tag || t.value.untaggedGroup
     m.set(tag, (m.get(tag) ?? 0) + 1)
   }
   return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0]))
@@ -528,6 +528,7 @@ function cancelNewFolder() {
     :title="t.importApi"
     width="min(780px, 92vw)"
     :footer="null"
+    centered
     wrap-class-name="import-api-modal-wrap"
     @cancel="open = false"
   >
@@ -842,8 +843,10 @@ function cancelNewFolder() {
    wrap class is unique to this modal, so the selector is safe. */
 .import-api-modal-wrap .ant-modal-body {
   /* Flex column: the content area scrolls, the action row stays pinned
-     without participating in the scroll. */
-  max-height: calc(100vh - 140px);
+     without participating in the scroll. The 220px reserves the modal
+     header + action row + centered margins, so the overlay wrap itself
+     never overflows the viewport (no browser-edge scrollbar). */
+  max-height: calc(100vh - 220px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
