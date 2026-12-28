@@ -4,6 +4,34 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] — 2026-12-28
+
+### Added
+
+- **Postman Collection v2.1 export & import** — the lossless backup format
+  for your request tree: full nested folders, multiple saved copies of the
+  same endpoint (impossible in OpenAPI), request order, auth, headers,
+  and all body modes. The import tab auto-detects Postman vs OpenAPI
+  files, so you can paste either without picking a format. Postman-format
+  files from other tools import too.
+
+### Fixed
+
+- Export → import round-trip now preserves the request order.
+- OpenAPI export/import keeps nested folder trees (folder paths encoded
+  as `'/'`-separated tags, Postman/Insomnia-compatible) and folder-scope
+  exports include descendant sub-folders.
+- OpenAPI import: duplicate detection is scoped to the destination
+  folder (restoring into a fresh folder imports everything), existing
+  same-named folders are reused instead of duplicated, and folders whose
+  requests were all duplicates are no longer dropped from the tree.
+- Brand-new paper-plane identity across icons, promo tiles, and landing
+  page; regenerated store screenshots.
+- The request-tree context menu stays inside the viewport near the
+  screen bottom, deep-nested rows keep long names inside the sidebar,
+  and restoring from history no longer falsely flags requests as
+  unsaved.
+
 ## [2.1.0] — 2026-12-25
 
 ### Added

@@ -31,6 +31,7 @@ export interface Translations {
   copy: string
   import: string
   export: string
+  format: string
   new: string
   more: string
   close: string

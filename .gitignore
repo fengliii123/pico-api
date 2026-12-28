@@ -16,3 +16,7 @@ store
 !privacy-repo/.github/
 !privacy-repo/.github/**
 .ai-tracks/
+
+# local debugging exports & legacy root icons
+ss.json
+/icons/

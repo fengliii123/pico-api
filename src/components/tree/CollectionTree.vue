@@ -683,6 +683,7 @@ defineExpose({ askNewFolder })
       <Tree
         v-if="displayTree.length"
         :tree-data="displayTree"
+        :indent="14"
         block-node
         :selectable="true"
         :draggable="true"
@@ -811,7 +812,21 @@ defineExpose({ askNewFolder })
   line-height: 1.4;
 }
 .collection-tree :deep(.ant-tree-node-content-wrapper) {
-  width: calc(100% - 18px);
+  /* flex-shrink inside the block-node row: content-wrapper must yield to
+     the per-level indent, or deep rows overflow the sidebar panel. */
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+/* Deep nesting: antd sizes nodes to the container and offsets with indent
+   margins, so level-4 rows would run past the panel edge and clip the
+   label against the selection background. Clamp the node and slim the
+   indent unit so four-level trees stay inside the sidebar. */
+.collection-tree :deep(.ant-tree-treenode) {
+  overflow: hidden;
+}
+.collection-tree :deep(.ant-tree-indent-unit) {
+  width: 14px;
 }
 /* ----- Tree row visuals -----
    Each tree node is rendered as: [icon | label] for folders, or

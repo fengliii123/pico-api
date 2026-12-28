@@ -16,6 +16,7 @@ export const en: Translations = {
   copy: 'Copy',
   import: 'Import',
   export: 'Export',
+  format: 'Format',
   new: 'New',
   more: 'More',
   close: 'Close',

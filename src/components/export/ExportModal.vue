@@ -17,6 +17,7 @@ import { DownloadOutlined, CopyOutlined } from '@ant-design/icons-vue'
 import { useCollectionStore } from '@/stores/collection'
 import { useRequestStore } from '@/stores/request'
 import { exportOpenApi } from '@/core/openapi/export'
+import { exportPostmanCollection } from '@/core/postman/export'
 import { fmt } from '@/i18n'
 import { useI18n } from '@/i18n/useI18n'
 import { downloadTextFile } from '@/utils/download'
@@ -31,6 +32,7 @@ const collStore = useCollectionStore()
 const reqStore = useRequestStore()
 
 const scope = ref<Scope>('collection')
+const format = ref<'openapi' | 'postman'>('postman')
 const title = ref('')
 const description = ref('')
 const folderId = ref<string | null>(null)
@@ -53,6 +55,13 @@ const scopeOptions = computed(() => [
   { value: 'single', label: t.value.exportScopeSingle }
 ])
 
+// Postman is the default: lossless for nested trees and same-path
+// duplicates; OpenAPI stays available for spec-document use.
+const formatOptions = computed(() => [
+  { value: 'postman', label: 'Postman Collection' },
+  { value: 'openapi', label: 'OpenAPI / Swagger' }
+])
+
 const folderLabel = computed(() => {
   if (!folderId.value) return t.value.unfiled
   const f = collStore.foldersById.get(folderId.value)
@@ -62,6 +71,7 @@ const folderLabel = computed(() => {
 const exportedJson = computed(() => {
   if (scope.value === 'single' && !reqStore.draft.id) return ''
   try {
+    const warnings: string[] = []
     const opts = scope.value === 'single'
       ? {
           scope: 'single' as const,
@@ -87,7 +97,10 @@ const exportedJson = computed(() => {
             requests: collStore.requestList,
             folders: collStore.folderList
           }
-    const warnings: string[] = []
+    if (format.value === 'postman') {
+      // No drops: Postman v2.1 keeps same-path duplicates and the tree.
+      return exportPostmanCollection(opts)
+    }
     const json = exportOpenApi(opts, warnings)
     if (warnings.length > 0) {
       // Same method+path saved in multiple folders — OpenAPI allows one
@@ -128,11 +141,16 @@ function download() {
 <template>
   <Modal
     :open="open"
-    :title="t.exportAsOpenapi"
+    :title="t.export"
     width="min(780px, 92vw)"
     :footer="null"
     @cancel="open = false"
   >
+    <div class="export-row">
+      <label class="export-label">{{ t.format }}</label>
+      <Segmented v-model:value="format" :options="formatOptions" />
+    </div>
+
     <div class="export-row">
       <label class="export-label">{{ t.scope }}</label>
       <Segmented v-model:value="scope" :options="scopeOptions" />

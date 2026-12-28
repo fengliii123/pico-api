@@ -16,6 +16,7 @@ import { useRequestStore } from '@/stores/request'
 import { useEnvironmentStore } from '@/stores/environment'
 import { fromCurl } from '@/core/curl'
 import { parseOpenApi, tagSegments } from '@/core/openapi/import'
+import { parsePostmanCollection } from '@/core/postman/import'
 import FolderPicker from '@/components/tree/FolderPicker.vue'
 import type { DraftRequest, HttpMethod, SavedRequest } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
@@ -132,7 +133,7 @@ watch([mode, text], () => {
     return
   }
   try {
-    const result = parseOpenApi(text.value)
+    const result = parseApiCollection(text.value)
     error.value = ''
     warnings.value = result.warnings
     openApiPreview.value = result
@@ -141,6 +142,24 @@ watch([mode, text], () => {
     openApiPreview.value = null
   }
 })
+
+// The OpenAPI tab accepts Postman Collection v2.x files too — auto-detected
+// by shape (top-level `item` array / postman schema) so users don't have to
+// know which format their backup is in. Postman is the lossless round-trip
+// format for nested trees and same-path duplicates.
+function parseApiCollection(text: string): ReturnType<typeof parseOpenApi> {
+  if (text.trimStart().startsWith('{') || text.trimStart().startsWith('[')) {
+    try {
+      const probe = JSON.parse(text)
+      if (Array.isArray(probe?.item) || String(probe?.info?.schema ?? '').includes('getpostman')) {
+        return parsePostmanCollection(text)
+      }
+    } catch {
+      /* not JSON at all — let the OpenAPI parser produce its error */
+    }
+  }
+  return parseOpenApi(text)
+}
 
 // Build the existing (folder, method, pathname) set once per import so we
 // can dedup without scanning the collection for every operation. Scoped to

@@ -16,6 +16,7 @@ export const zhCN: Translations = {
   copy: '复制',
   import: '导入',
   export: '导出',
+  format: '格式',
   new: '新建',
   more: '更多',
   close: '关闭',
