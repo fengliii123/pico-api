@@ -528,6 +528,7 @@ function cancelNewFolder() {
     :title="t.importApi"
     width="min(780px, 92vw)"
     :footer="null"
+    wrap-class-name="import-api-modal-wrap"
     @cancel="open = false"
   >
     <div class="import-mode-row">
@@ -683,7 +684,7 @@ function cancelNewFolder() {
       </ul>
     </Alert>
 
-    <div class="import-actions">
+    <div class="import-actions import-footer-sticky">
       <Button @click="open = false">{{ t.cancel }}</Button>
       <Button type="primary" :disabled="!text.trim()" @click="onImport">
         <template #icon><PlusOutlined /></template>
@@ -768,12 +769,35 @@ function cancelNewFolder() {
   font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
   font-size: 12px;
 }
+/* A pasted 2000-line export must not push the import button off-screen:
+   clamp the textarea and preview, scroll internally instead. */
+.import-textarea :deep(textarea) {
+  max-height: 280px;
+  overflow-y: auto;
+}
+.import-api-modal-wrap .ant-modal-body {
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+}
+.import-footer-sticky {
+  position: sticky;
+  bottom: -24px; /* cancel the body's bottom padding */
+  margin: 0 -24px;
+  padding: 12px 24px;
+  background: var(--bg-base);
+  border-top: 1px solid var(--border-base);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
 .import-preview {
   margin-top: 12px;
   padding: 10px 12px;
   border: 1px solid var(--border-base);
   border-radius: 4px;
   background: var(--bg-muted);
+  max-height: 280px;
+  overflow-y: auto;
 }
 .preview-summary {
   display: flex;
