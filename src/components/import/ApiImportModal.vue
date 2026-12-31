@@ -17,6 +17,8 @@ import { useEnvironmentStore } from '@/stores/environment'
 import { fromCurl } from '@/core/curl'
 import { parseOpenApi, tagSegments } from '@/core/openapi/import'
 import { parsePostmanCollection } from '@/core/postman/import'
+import { looksLikeInsomniaExport, parseInsomniaExport } from '@/core/insomnia'
+import { looksLikeHar, parseHarImport } from '@/core/har'
 import FolderPicker from '@/components/tree/FolderPicker.vue'
 import type { DraftRequest, HttpMethod, SavedRequest } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
@@ -146,7 +148,9 @@ watch([mode, text], () => {
 // The OpenAPI tab accepts Postman Collection v2.x files too — auto-detected
 // by shape (top-level `item` array / postman schema) so users don't have to
 // know which format their backup is in. Postman is the lossless round-trip
-// format for nested trees and same-path duplicates.
+// format for nested trees and same-path duplicates. Insomnia v4 exports and
+// HAR captures are detected the same way and reuse this whole pipeline
+// (preview, folder-scope dedup, nested-folder creation).
 function parseApiCollection(text: string): ReturnType<typeof parseOpenApi> {
   if (text.trimStart().startsWith('{') || text.trimStart().startsWith('[')) {
     try {
@@ -154,8 +158,20 @@ function parseApiCollection(text: string): ReturnType<typeof parseOpenApi> {
       if (Array.isArray(probe?.item) || String(probe?.info?.schema ?? '').includes('getpostman')) {
         return parsePostmanCollection(text)
       }
-    } catch {
-      /* not JSON at all — let the OpenAPI parser produce its error */
+      if (looksLikeInsomniaExport(probe)) {
+        return parseInsomniaExport(text)
+      }
+      if (looksLikeHar(probe)) {
+        return parseHarImport(text)
+      }
+    } catch (e: any) {
+      if (e instanceof SyntaxError) {
+        /* not JSON at all — let the OpenAPI parser produce its error */
+      } else {
+        // A recognized Insomnia/HAR document that failed to parse should
+        // surface its own error, not a misleading OpenAPI one.
+        throw e
+      }
     }
   }
   return parseOpenApi(text)
