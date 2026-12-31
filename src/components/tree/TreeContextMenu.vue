@@ -13,7 +13,8 @@ import {
   CopyOutlined,
   SnippetsOutlined,
   ExportOutlined,
-  CodeOutlined
+  CodeOutlined,
+  PlayCircleOutlined
 } from '@ant-design/icons-vue'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -75,6 +76,9 @@ watch(() => props.visible, async (v) => {
         </li>
         <li @click="emit('action', 'new-subfolder', targetId)">
           <FolderAddOutlined /> {{ t.newFolder }}
+        </li>
+        <li @click="emit('action', 'run-folder', targetId)">
+          <PlayCircleOutlined /> {{ t.runFolder }}
         </li>
         <li @click="emit('action', 'rename-folder', targetId)">
           <EditOutlined /> {{ t.rename }}

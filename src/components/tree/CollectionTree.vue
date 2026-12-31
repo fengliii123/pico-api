@@ -24,6 +24,7 @@ import { deepClone } from '@/utils/clone'
 import { downloadTextFile } from '@/utils/download'
 import { methodColor } from '@/utils/methodColors'
 import TreeContextMenu from './TreeContextMenu.vue'
+import RunnerModal from '@/components/common/RunnerModal.vue'
 import {
   buildTree,
   collectFolderKeys,
@@ -454,6 +455,19 @@ function menuNewSubfolder(parentId: string) { closeMenu(); void askNewFolder(par
 function menuNewRequestInFolder(folderId: string) { closeMenu(); void askNewRequest(folderId) }
 function menuRenameFolder(id: string) { closeMenu(); void askRenameFolder(id) }
 function menuDeleteFolder(id: string) { closeMenu(); void deleteFolderPrompt(id) }
+
+// Collection runner: opened from the folder context menu; the modal reads
+// the folder's direct requests from the store itself.
+const runnerOpen = ref(false)
+const runnerFolderId = ref<string | null>(null)
+const runnerFolderName = computed(() =>
+  runnerFolderId.value ? collStore.foldersById.get(runnerFolderId.value)?.name ?? '' : ''
+)
+function menuRunFolder(id: string) {
+  closeMenu()
+  runnerFolderId.value = id
+  runnerOpen.value = true
+}
 function menuRenameRequest(id: string) { closeMenu(); void askRenameRequest(id) }
 function menuDeleteRequest(id: string) { closeMenu(); void deleteRequestPrompt(id) }
 function menuDuplicateRequest(id: string) { closeMenu(); void duplicateRequest(id) }
@@ -542,6 +556,7 @@ function dispatchMenuAction(name: string, targetId: string | null) {
     case 'new-request': menuNewRequestInFolder(targetId); break
     case 'rename-folder': menuRenameFolder(targetId); break
     case 'delete-folder': menuDeleteFolder(targetId); break
+    case 'run-folder': menuRunFolder(targetId); break
     case 'rename-request': menuRenameRequest(targetId); break
     case 'duplicate-request': menuDuplicateRequest(targetId); break
     case 'copy-curl': menuCopyAsCurl(targetId); break
@@ -715,7 +730,7 @@ defineExpose({ askNewFolder })
     <Modal
       v-model:open="prompt.visible"
       :title="prompt.title"
-      ok-text="OK"
+      :ok-text="t.confirm"
       :cancel-text="t.cancel"
       @ok="submitPrompt"
       @cancel="closePrompt"
@@ -737,6 +752,12 @@ defineExpose({ askNewFolder })
       :target-id="ctx.targetId"
       @action="dispatchMenuAction"
       @close="closeMenu"
+    />
+
+    <RunnerModal
+      v-model:open="runnerOpen"
+      :folder-id="runnerFolderId"
+      :folder-name="runnerFolderName"
     />
   </div>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { Modal, Button, Input, Tag, Empty, Checkbox } from 'ant-design-vue'
-import { DeleteOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-vue'
+import { DeleteOutlined, ReloadOutlined, SearchOutlined, DiffOutlined } from '@ant-design/icons-vue'
 import { history as historyDb } from '@/db'
 import { useRequestStore } from '@/stores/request'
 import { useResponseStore } from '@/stores/response'
@@ -10,6 +10,7 @@ import { fmt } from '@/i18n'
 import { methodColor } from '@/utils/methodColors'
 import type { HistoryEntry } from '@/core/types'
 import { historyEntryToPatch } from '@/core/history'
+import DiffModal from './DiffModal.vue'
 
 const { t } = useI18n()
 
@@ -151,6 +152,20 @@ async function deleteEntry(id: string) {
 const selected = ref(new Set<string>())
 const selectedCount = computed(() => selected.value.size)
 
+// History diff: exactly two selected entries, ordered old → new by sentAt.
+const diffOpen = ref(false)
+const diffEntries = computed<{ left: HistoryEntry | null; right: HistoryEntry | null }>(() => {
+  const pair = entries.value
+    .filter(e => selected.value.has(e.id))
+    .sort((a, b) => a.sentAt - b.sentAt)
+  return { left: pair[0] ?? null, right: pair[1] ?? null }
+})
+
+function openDiff() {
+  if (selectedCount.value !== 2) return
+  diffOpen.value = true
+}
+
 function toggleSelected(id: string) {
   const next = new Set(selected.value)
   if (next.has(id)) next.delete(id)
@@ -231,6 +246,14 @@ function close() {
           <Button size="small" @click="loadHistory">
             <template #icon><ReloadOutlined /></template>
             {{ t.refresh }}
+          </Button>
+          <Button
+            v-if="selectedCount === 2"
+            size="small"
+            @click="openDiff"
+          >
+            <template #icon><DiffOutlined /></template>
+            {{ t.compareSelected }}
           </Button>
           <Button
             v-if="selectedCount > 0"
@@ -320,6 +343,8 @@ function close() {
         </template>
       </div>
     </div>
+
+    <DiffModal v-model:open="diffOpen" :left="diffEntries.left" :right="diffEntries.right" />
   </Modal>
 </template>
 
