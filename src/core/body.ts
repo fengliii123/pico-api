@@ -19,7 +19,7 @@ export function isMethodWithBody(method: string): boolean {
 // normalize() in http.ts hand-builds a multipart Blob instead, because a
 // FormData collapses to {} when passed through chrome.runtime.sendMessage.
 // This branch is only exercised by the smoke test.
-export function serializeBody(body: RequestBody): string | FormData | undefined {
+export function serializeBody(body: RequestBody): string | FormData | File | undefined {
   switch (body.mode) {
     case 'none':
       return undefined
@@ -59,6 +59,30 @@ export function serializeBody(body: RequestBody): string | FormData | undefined 
     case 'raw': {
       const text = body.rawText ?? ''
       return text === '' ? undefined : text
+    }
+
+    case 'graphql': {
+      const query = body.graphqlQuery ?? ''
+      if (!query.trim()) return undefined
+      // Variables are edited as JSON text; an unparseable draft degrades to
+      // an empty object so the envelope stays a valid GraphQL request.
+      let variables: unknown = {}
+      const rawVars = (body.graphqlVariables ?? '').trim()
+      if (rawVars) {
+        try {
+          variables = JSON.parse(rawVars)
+        } catch {
+          variables = {}
+        }
+      }
+      return JSON.stringify({ query, variables })
+    }
+
+    case 'binary': {
+      // File extends Blob, so it is a valid BodyInit and travels the same
+      // byte-exact bridge path as the multipart Blob.
+      const file = body.binaryFile?.file
+      return file ?? undefined
     }
   }
 }

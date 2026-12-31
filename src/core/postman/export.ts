@@ -204,6 +204,18 @@ function buildAuth(r: SavedRequest): any | undefined {
       ]
     }
   }
+  if (auth.type === 'oauth2') {
+    // Postman's canonical key for the client-credentials token endpoint is
+    // accessTokenUrl; the runtime `token` is intentionally NOT exported.
+    const rows: Array<{ key: string; value: string; type: string }> = [
+      { key: 'grantType', value: 'client_credentials', type: 'string' },
+      { key: 'accessTokenUrl', value: auth.tokenUrl ?? '', type: 'string' },
+      { key: 'clientId', value: auth.clientId ?? '', type: 'string' },
+      { key: 'clientSecret', value: auth.clientSecret ?? '', type: 'string' }
+    ]
+    if (auth.scope) rows.push({ key: 'scope', value: auth.scope, type: 'string' })
+    return { type: 'oauth2', oauth2: rows }
+  }
   return undefined
 }
 
@@ -217,6 +229,30 @@ function buildBody(body: RequestBody): any | undefined {
       raw: body.rawText ?? '',
       options: { raw: { language: t === 'json' ? 'json' : t === 'xml' ? 'xml' : 'text' } }
     }
+  }
+
+  if (body.mode === 'graphql') {
+    // Postman stores variables as a plain object. The editor keeps JSON
+    // text; an unparseable draft exports as an empty object.
+    let variables: unknown = {}
+    const rawVars = (body.graphqlVariables ?? '').trim()
+    if (rawVars) {
+      try {
+        variables = JSON.parse(rawVars)
+      } catch {
+        variables = {}
+      }
+    }
+    return { mode: 'graphql', query: body.graphqlQuery ?? '', variables }
+  }
+
+  if (body.mode === 'binary') {
+    // Postman binary mode carries a file path only — export the name; the
+    // actual File object stays local by design.
+    const fileName = body.binaryFile?.fileName
+    return fileName
+      ? { mode: 'file', file: { src: fileName } }
+      : undefined
   }
 
   if (body.mode === 'urlencoded' && body.urlencoded) {

@@ -76,7 +76,7 @@ function toDraft(name: string, req: any, warnings: string[]): DraftRequest {
     headers: keyValueRows(req?.header),
     params: queryRows(req?.url),
     body: toBody(req?.body, warnings),
-    auth: toAuth(req?.auth),
+    auth: toAuth(req?.auth, warnings),
     scripts: { preRequest: '', postResponse: '' },
     settings: defaultRequestSettings()
   }
@@ -142,8 +142,23 @@ function toBody(body: any, warnings: string[]): RequestBody {
   }
 
   if (body.mode === 'graphql') {
-    warnings.push('GraphQL bodies import as raw text (empty) — re-fill the query manually.')
-    return { mode: 'none' }
+    return {
+      mode: 'graphql',
+      graphqlQuery: typeof body.query === 'string' ? body.query : '',
+      graphqlVariables:
+        body.variables && typeof body.variables === 'object'
+          ? JSON.stringify(body.variables, null, 2)
+          : ''
+    }
+  }
+
+  if (body.mode === 'file') {
+    // Postman binary mode carries only a file path (no bytes) — import the
+    // reference; the user re-picks the local file before sending.
+    const src = String(body.file?.src ?? '')
+    return src
+      ? { mode: 'binary', binaryFile: { file: null, fileName: src.split(/[\\/]/).pop() || 'file' } }
+      : { mode: 'none' }
   }
 
   warnings.push(`Unsupported Postman body mode "${body.mode}" was skipped.`)
@@ -153,7 +168,7 @@ function toBody(body: any, warnings: string[]): RequestBody {
 // Recognizable Postman auth blocks map back to our per-request auth. The
 // v2.1 style uses arrays of {key, value} pairs; some tools emit plain
 // objects — accept both.
-function toAuth(auth: any): DraftRequest['auth'] {
+function toAuth(auth: any, warnings: string[]): DraftRequest['auth'] {
   if (!auth?.type) return { type: 'none' }
   const pairList = auth[auth.type]
   const pairs = Array.isArray(pairList)
@@ -171,6 +186,20 @@ function toAuth(auth: any): DraftRequest['auth'] {
       key: pairs.key ?? '',
       value: pairs.value ?? '',
       addTo: pairs.in === 'query' ? 'query' : 'header'
+    }
+  }
+  if (auth.type === 'oauth2') {
+    const grantType = pairs.grantType ?? 'client_credentials'
+    if (grantType !== 'client_credentials') {
+      warnings.push(`OAuth2 grant type "${grantType}" is not supported — request imports without auth.`)
+      return { type: 'none' }
+    }
+    return {
+      type: 'oauth2',
+      tokenUrl: pairs.accessTokenUrl ?? pairs.tokenUrl ?? '',
+      clientId: pairs.clientId ?? '',
+      clientSecret: pairs.clientSecret ?? '',
+      scope: pairs.scope ?? ''
     }
   }
   return { type: 'none' }

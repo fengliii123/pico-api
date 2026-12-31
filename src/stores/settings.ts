@@ -12,6 +12,10 @@ export const useSettingsStore = defineStore('settings', () => {
   // Cookie header on the outgoing request. Default ON — the whole point of
   // being a Chrome extension is that "logged-in API calls just work".
   const sendBrowserCookies = ref(load('sendBrowserCookies', true))
+  // Global fallbacks for per-request settings: a request whose timeout /
+  // max-response-size is 0 inherits these (0 here = off).
+  const defaultTimeoutMs = ref(load('defaultTimeoutMs', 0))
+  const defaultMaxResponseSizeMb = ref(load('defaultMaxResponseSizeMb', 0))
   // 'eye' = eye-care (豆沙绿); previously we had 'auto' which followed OS
   // preference but users said it looked identical to 'light' in most setups.
   // Migrate any stored 'auto' value to 'light' so the switch stays sane.
@@ -19,6 +23,8 @@ export const useSettingsStore = defineStore('settings', () => {
 
   watch(autoSaveHistory, () => save('autoSaveHistory', autoSaveHistory.value))
   watch(sendBrowserCookies, () => save('sendBrowserCookies', sendBrowserCookies.value))
+  watch(defaultTimeoutMs, () => save('defaultTimeoutMs', defaultTimeoutMs.value))
+  watch(defaultMaxResponseSizeMb, () => save('defaultMaxResponseSizeMb', defaultMaxResponseSizeMb.value))
   watch(theme, () => {
     save('theme', theme.value)
     applyTheme(theme.value)
@@ -42,7 +48,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  return { autoSaveHistory, sendBrowserCookies, theme }
+  return { autoSaveHistory, sendBrowserCookies, theme, defaultTimeoutMs, defaultMaxResponseSizeMb }
 })
 
 function migrateTheme(v: Theme | 'auto'): Theme {

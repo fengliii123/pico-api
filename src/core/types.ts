@@ -14,7 +14,7 @@ export interface KeyValueRow {
   enabled: boolean
 }
 
-export type BodyMode = 'none' | 'urlencoded' | 'raw' | 'formdata'
+export type BodyMode = 'none' | 'urlencoded' | 'raw' | 'formdata' | 'graphql' | 'binary'
 export type RawType = 'json' | 'xml' | 'text'
 
 // A single form-data row: either a text value, or a chosen file. We hold
@@ -41,6 +41,18 @@ export interface RequestBody {
   rawText?: string
   urlencoded?: KeyValueRow[]
   formdata?: FormDataRow[]
+  // graphql mode: query text plus the variables object serialized as JSON
+  // text (stored as text so the editor round-trips keystroke-for-keystroke).
+  graphqlQuery?: string
+  graphqlVariables?: string
+  // binary mode: a single file sent as raw bytes. Like form-data files, the
+  // File object lives in memory only and is NOT persisted to IndexedDB.
+  binaryFile?: {
+    file?: File | null
+    fileName?: string
+    fileSize?: number
+    fileType?: string
+  }
 }
 
 export interface Folder {
@@ -80,6 +92,10 @@ export interface HistoryEntry {
   time: number               // ms
   size: number               // bytes
   sentAt: number
+  // Truncated response body text (16 KB cap) for the history diff view.
+  // Absent on old entries and for binary/blocked bodies — the diff shows a
+  // "no body recorded" hint for those sides.
+  responsePreview?: string
   // Full request state at send time, so clicking the history entry can
   // restore everything — not just method/url/name. Absent on entries
   // recorded before this field existed.
@@ -122,6 +138,7 @@ export type AuthType =
   | 'apikey'
   | 'bearer'
   | 'basic'
+  | 'oauth2'
 
 // API Key can be added to header or query param
 export interface ApiKeyAuth {
@@ -144,7 +161,19 @@ export interface BasicAuth {
   password: string
 }
 
-export type AuthConfig = ApiKeyAuth | BearerAuth | BasicAuth | { type: 'none' }
+// OAuth 2.0 client credentials grant (RFC 6749 §4.4). The token is fetched
+// automatically before each send; `token` is runtime-only — it is filled by
+// the send pipeline and is never persisted.
+export interface OAuth2Auth {
+  type: 'oauth2'
+  tokenUrl: string
+  clientId: string
+  clientSecret: string
+  scope?: string
+  token?: string
+}
+
+export type AuthConfig = ApiKeyAuth | BearerAuth | BasicAuth | OAuth2Auth | { type: 'none' }
 
 // Per-request settings that control how the request is sent.
 

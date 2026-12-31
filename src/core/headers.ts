@@ -114,6 +114,21 @@ export function processHeaders(
       headers['Content-Type'] = ct
       dropped.push({ key: 'Content-Type', value: ct, reason: `auto-injected:raw-${t}` })
     }
+  } else if (body.mode === 'graphql') {
+    // The GraphQL envelope is always JSON regardless of the query content.
+    if (!hasHeader(headers, 'content-type')) {
+      const ct = 'application/json; charset=utf-8'
+      headers['Content-Type'] = ct
+      dropped.push({ key: 'Content-Type', value: ct, reason: 'auto-injected:graphql' })
+    }
+  } else if (body.mode === 'binary') {
+    // Raw bytes: prefer the file's own MIME type when the browser knows it,
+    // fall back to the generic byte-stream type.
+    if (!hasHeader(headers, 'content-type')) {
+      const ct = body.binaryFile?.fileType || 'application/octet-stream'
+      headers['Content-Type'] = ct
+      dropped.push({ key: 'Content-Type', value: ct, reason: 'auto-injected:binary' })
+    }
   }
   // For multipart/form-data, fetch generates the boundary itself and refuses
   // a hand-set Content-Type missing the boundary. We surface a pre-filled,

@@ -70,6 +70,21 @@ const mode = computed({
         rawText: props.modelValue.rawText ?? ''
       })
     }
+    if (v === 'graphql') {
+      emit('update:modelValue', {
+        ...props.modelValue,
+        mode: 'graphql',
+        graphqlQuery: props.modelValue.graphqlQuery ?? '',
+        graphqlVariables: props.modelValue.graphqlVariables ?? ''
+      })
+    }
+    if (v === 'binary') {
+      emit('update:modelValue', {
+        ...props.modelValue,
+        mode: 'binary',
+        binaryFile: props.modelValue.binaryFile
+      })
+    }
   }
 })
 
@@ -95,6 +110,55 @@ const urlencodedRows = computed({
 const formdataRows = computed({
   get: () => props.modelValue.formdata ?? [],
   set: (rows: FormDataRow[]) => emit('update:modelValue', { ...props.modelValue, formdata: rows })
+})
+
+const graphqlQuery = computed({
+  get: () => props.modelValue.graphqlQuery ?? '',
+  set: (v: string) => emit('update:modelValue', { ...props.modelValue, graphqlQuery: v })
+})
+
+const graphqlVariables = computed({
+  get: () => props.modelValue.graphqlVariables ?? '',
+  set: (v: string) => emit('update:modelValue', { ...props.modelValue, graphqlVariables: v })
+})
+
+// Binary mode: a single file reference, picked fresh each session (the
+// File object is intentionally not persisted).
+const binaryFile = computed(() =>
+  props.modelValue.mode === 'binary' ? props.modelValue.binaryFile ?? null : null
+)
+const binaryInputRef = ref<HTMLInputElement | null>(null)
+
+function pickBinaryFile() {
+  binaryInputRef.value?.click()
+}
+
+function onBinaryFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0] ?? null
+  if (f) {
+    emit('update:modelValue', {
+      ...props.modelValue,
+      binaryFile: { file: f, fileName: f.name, fileSize: f.size, fileType: f.type }
+    })
+  }
+  input.value = ''
+}
+
+function clearBinaryFile() {
+  emit('update:modelValue', { ...props.modelValue, binaryFile: undefined })
+}
+
+// null = empty (no pill), true = valid JSON, false = invalid JSON
+const variablesStatus = computed<boolean | null>(() => {
+  const s = (props.modelValue.graphqlVariables ?? '').trim()
+  if (!s) return null
+  try {
+    JSON.parse(s)
+    return true
+  } catch {
+    return false
+  }
 })
 
 
@@ -478,6 +542,8 @@ watch(() => props.modelValue.rawText, (v) => {
         <Radio.Button value="urlencoded">{{ t.bodyModeUrlencoded }}</Radio.Button>
         <Radio.Button value="formdata">{{ t.bodyModeFormdata }}</Radio.Button>
         <Radio.Button value="raw">{{ t.bodyModeRaw }}</Radio.Button>
+        <Radio.Button value="graphql">{{ t.bodyModeGraphql }}</Radio.Button>
+        <Radio.Button value="binary">{{ t.bodyModeBinary }}</Radio.Button>
       </Radio.Group>
     </div>
 
@@ -638,11 +704,78 @@ watch(() => props.modelValue.rawText, (v) => {
         <div ref="cmHost" class="raw-editor-cm" />
       </div>
     </div>
+
+    <div v-else-if="mode === 'graphql'" class="body-mode-content body-graphql">
+      <div class="graphql-row-label">
+        {{ t.graphqlQueryLabel }}
+        <span v-if="!graphqlQuery.trim()" class="graphql-hint">{{ t.graphqlEmptyHint }}</span>
+      </div>
+      <Input.TextArea
+        v-model:value="graphqlQuery"
+        class="graphql-query"
+        :rows="9"
+        :placeholder="`query GetUser($id: ID!) {\n  user(id: $id) {\n    id\n    name\n  }\n}`"
+      />
+      <div class="graphql-row-label">
+        {{ t.graphqlVariablesLabel }}
+        <span v-if="variablesStatus !== null" class="raw-status" :class="variablesStatus ? 'raw-status-ok' : 'raw-status-error'">
+          <component :is="variablesStatus ? CheckCircleFilled : CloseCircleFilled" />
+          {{ variablesStatus ? t.validJson : t.invalidJson }}
+        </span>
+      </div>
+      <Input.TextArea
+        v-model:value="graphqlVariables"
+        class="graphql-vars"
+        :rows="4"
+        :placeholder='`{\n  "id": "1"\n}`'
+      />
+    </div>
+
+    <div v-else-if="mode === 'binary'" class="body-mode-content">
+      <div class="fd-row">
+        <div class="fd-file-cell">
+          <FileOutlined v-if="binaryFile?.fileName" />
+          <span v-if="binaryFile?.fileName" class="fd-file-name">{{ binaryFile.fileName }}</span>
+          <span v-if="binaryFile?.fileSize" class="fd-file-size">{{ formatSize(binaryFile.fileSize) }}</span>
+          <Button size="small" @click="pickBinaryFile">
+            {{ binaryFile?.fileName ? t.replaceFile : t.chooseFile }}
+          </Button>
+          <input
+            type="file"
+            ref="binaryInputRef"
+            class="fd-file-input"
+            accept="*/*"
+            @change="onBinaryFileChange"
+          />
+          <Button
+            v-if="binaryFile?.fileName"
+            size="small"
+            type="text"
+            danger
+            @click="clearBinaryFile"
+          >
+            {{ t.clear }}
+          </Button>
+        </div>
+      </div>
+      <p class="body-mode-hint">{{ t.binaryHint }}</p>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .body-editor { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; }
+.body-graphql { display: flex; flex-direction: column; gap: 6px; }
+.graphql-row-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--text-tertiary); margin-top: 6px;
+}
+.graphql-query :deep(textarea),
+.graphql-vars :deep(textarea) {
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+.graphql-hint { opacity: 0.8; }
 .body-mode-hint { color: var(--text-tertiary); font-size: 13px; padding: 8px 0; }
 .body-mode-blocked {
   display: flex;

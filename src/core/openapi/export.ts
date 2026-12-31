@@ -42,7 +42,15 @@ interface PathOp {
 // The dropped request's tag path still lands in doc.tags so the importer
 // recreates its folder as a placeholder instead of silently losing the
 // tree shape.
-export function exportOpenApi(opts: ExportOptions, warnings?: string[]): string {
+// Same method+path saved in more than one folder — OpenAPI can only keep
+// one per method+path. Structured so the caller formats the note via i18n.
+export interface ExportDuplicateWarning {
+  method: string
+  path: string
+  tag?: string
+}
+
+export function exportOpenApi(opts: ExportOptions, warnings?: ExportDuplicateWarning[]): string {
   const selected = pickSelection(opts)
   const folderById = new Map(opts.folders.map(f => [f.id, f]))
 
@@ -70,9 +78,7 @@ export function exportOpenApi(opts: ExportOptions, warnings?: string[]): string 
       // requests sharing method+path (same endpoint saved in two folders)
       // can only export the first. Surface the drop instead of hiding it.
       if (paths[path][op.method]) {
-        warnings?.push(
-          `${op.method.toUpperCase()} ${path}（文件夹 ${op.operation.tags?.[0] ?? '未分组'}）与另一请求同方法+路径，OpenAPI 仅允许一个操作，仅导出第一个`
-        )
+        warnings?.push({ method: op.method.toUpperCase(), path, tag: op.operation.tags?.[0] })
         continue
       }
       paths[path][op.method] = op.operation
@@ -246,6 +252,23 @@ function buildBody(body: RequestBody): any | undefined {
     return {
       content: { [ct]: media }
     }
+  }
+
+  if (body.mode === 'graphql') {
+    // OpenAPI has no native GraphQL concept; document the envelope as a
+    // JSON example — the common convention for GraphQL-over-HTTP.
+    const query = body.graphqlQuery ?? ''
+    if (!query.trim()) return undefined
+    let variables: unknown = {}
+    const rawVars = (body.graphqlVariables ?? '').trim()
+    if (rawVars) {
+      try {
+        variables = JSON.parse(rawVars)
+      } catch {
+        variables = {}
+      }
+    }
+    return { content: { 'application/json': { example: { query, variables } } } }
   }
 
   if (body.mode === 'urlencoded' && body.urlencoded) {

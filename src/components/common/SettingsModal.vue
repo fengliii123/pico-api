@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Modal, Segmented, Checkbox, Switch, message } from 'ant-design-vue'
+import { Modal, Segmented, Checkbox, Switch, InputNumber, message } from 'ant-design-vue'
 import { SettingOutlined, GlobalOutlined, ThunderboltOutlined, KeyOutlined, InfoCircleOutlined, DownloadOutlined, UploadOutlined, GithubOutlined } from '@ant-design/icons-vue'
 import { useSettingsStore } from '@/stores/settings'
+import CookieViewer from './CookieViewer.vue'
 import { useEnvironmentStore } from '@/stores/environment'
 import type { Theme } from '@/stores/settings'
 import { LOCALES, type Locale } from '@/i18n'
@@ -196,6 +197,20 @@ function close() {
           </div>
           <Switch v-model:checked="settingsStore.sendBrowserCookies" />
         </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">{{ t.globalTimeout }}</span>
+            <span class="setting-description">{{ t.globalTimeoutHint }}</span>
+          </div>
+          <InputNumber v-model:value="settingsStore.defaultTimeoutMs" :min="0" :step="1000" class="settings-number" />
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">
+            <span class="setting-name">{{ t.globalMaxResponseSize }}</span>
+            <span class="setting-description">{{ t.globalMaxResponseSizeHint }}</span>
+          </div>
+          <InputNumber v-model:value="settingsStore.defaultMaxResponseSizeMb" :min="0" class="settings-number" />
+        </div>
       </section>
 
       <!-- Language -->
@@ -221,6 +236,15 @@ function close() {
             </button>
           </div>
         </div>
+      </section>
+
+      <!-- Cookies -->
+      <section class="settings-section">
+        <h3 class="section-title">
+          <span class="section-icon">🍪</span>
+          {{ t.cookies }}
+        </h3>
+        <CookieViewer />
       </section>
 
       <!-- Data Management -->
@@ -358,6 +382,11 @@ function close() {
   justify-content: space-between;
   padding: 8px 0;
   gap: 16px;
+}
+
+.settings-number {
+  width: 130px;
+  flex-shrink: 0;
 }
 
 .setting-label {

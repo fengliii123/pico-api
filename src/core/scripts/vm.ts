@@ -2,6 +2,7 @@
 
 import type { KeyValueRow, ResponseResult, EnvironmentVariable } from '../types'
 import { hasExtensionRuntime } from '../env'
+import { resolveDynamicVariable } from '../variables'
 
 
 export interface PmApi {
@@ -250,16 +251,11 @@ export function createPmApi(
   // the tracked proxies, so script-visible writes take effect within the
   // same script run (e.g. set('foo','x'); replaceIn('{{foo}}') → 'x').
   function replaceIn(text: string): string {
-    return text.replace(/\{\{(\$guid|\$timestamp|\$randomUUID)\}\}/g, (_, token: string) => {
-      if (token === '$guid') {
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-          const r = Math.random() * 16 | 0
-          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16)
-        })
-      }
-      if (token === '$timestamp') return String(Date.now())
-      return crypto.randomUUID()
-    }).replace(/\{\{([^}]+)\}\}/g, (_, name) => {
+    return text.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, name: string) => {
+      // Dynamic variables ({{$guid}} …) resolve first via the shared
+      // field-level resolver — same values the request pipeline uses.
+      const dynamic = resolveDynamicVariable(name)
+      if (dynamic !== undefined) return dynamic
       // local wins (Postman scope order), then env, then globals; an
       // unknown name keeps its raw {{name}} placeholder.
       if (Object.prototype.hasOwnProperty.call(localTracked.proxy, name)) {

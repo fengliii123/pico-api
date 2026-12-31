@@ -317,6 +317,7 @@ const KEY_HINT = '{{key}}'
             <div class="env-header-row">
               <span class="env-editor-sub">
                 <code>{{ KEY_HINT }}</code> {{ t.variableUsageHint }}
+                {{ t.dynamicVariablesHint }}
               </span>
               <div class="env-actions">
                 <Upload
