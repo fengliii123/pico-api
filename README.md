@@ -22,14 +22,21 @@ or creating an account.
 ## Features
 
 - HTTP request builder: method, URL, params, headers, auth (Bearer / Basic / API key), body (urlencoded / raw JSON / XML / text / form-data) with a CodeMirror raw editor — JSON key completion, validity pills, theme-aware syntax colors
-- **Live streaming responses** — SSE and chunked responses render chunk by chunk as they arrive
+- **Live streaming responses** — SSE and chunked responses render chunk by chunk as they arrive, with an event-level live view (event / id / data cards) for `text/event-stream`
+- **GraphQL body mode** — query / variables editors; sent as the `{ query, variables }` JSON envelope, with Postman round-trip
+- **Binary body mode** — send a single file as raw bytes
+- **OAuth 2.0 (client credentials)** — token fetched automatically before each send, cached in memory only, injected as Bearer
+- **Dynamic variables** — `{{$timestamp}}`, `{{$guid}}`, `{{$randomInt}}`, `{{$randomFullName}}` and more resolve at send time anywhere
+- **Precise error diagnostics** — failed requests surface the real browser-level network error code (e.g. `net::ERR_CONNECTION_REFUSED`) with a plain-language cause, not a bare "Failed to fetch"
+- **True session replay** — cURL imported from DevTools replays with real headers: Cookie, Referer, and User-Agent are sent as-is (via declarativeNetRequest), so authenticated endpoints behave like the browser
 - Response viewer with Content-Type-aware rendering (JSON tree, formatted body, headers, cookies, timing)
 - Environments & global variables with `{{variable}}` substitution across URL, headers, body, and scripts
 - Pre-request & post-response scripts with a Postman-style `pm` API (sandboxed iframe), including `pm.test` assertions, `pm.sendRequest` (fetch another endpoint from a script), and `pm.collectionVariables` (aliased to globals — there is no collection-scope store; `pm.setNextRequest` is not supported without a collection runner)
 - Collections: tree-structured folders (up to 5 levels), duplicate, move
 - Request tabs: open several requests at once, switch/close them like browser tabs; saved-request tabs survive a reload
-- History of sent requests (capped) with resend
-- Import cURL commands, OpenAPI/Swagger specs, and ApiFox projects; export collections; copy any request as cURL
+- History of sent requests (capped) with resend, plus a two-entry diff view of recorded response bodies
+- Collection runner (minimal): right-click a folder → run its requests in order with a delay and a pass/fail summary
+- Import cURL commands, Postman Collection v2.1 backups (format auto-detected), Insomnia v4 exports, HAR captures, OpenAPI/Swagger specs, and Apifox projects; export collections back to Postman v2.1 or OpenAPI; copy any request as cURL
 - Browser cookie forwarding + CORS bypass via the extension service worker
 - Command palette (⌘K) and keyboard shortcuts for send / save / switch request / switch environment
 - English & 简体中文 UI
@@ -52,7 +59,7 @@ or creating an account.
 - **Name**: Pico API (short: **Pico**)
 - **Pronunciation**: "PEE-co" (rhymes with "echo", not "pick-o")
 - **Tagline**: "Smallest meaningful unit of a REST client"
-- **Palette anchor**: cyan/teal (`#00C9A7`) — chosen for fast/clean feel.
+- **Palette anchor**: deep teal (`#088066`) — deepened for AA contrast with white text; the paper-plane logo echoes the Send button.
 
 ## Tech stack
 

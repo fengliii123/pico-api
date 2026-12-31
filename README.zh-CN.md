@@ -21,14 +21,21 @@
 ## 功能特性
 
 - HTTP 请求构造器：method、URL、params、headers、认证（Bearer / Basic / API key）、body（urlencoded / 原始 JSON / XML / 纯文本 / form-data）；raw 正文为 CodeMirror 编辑器，支持 JSON 键名补全、实时校验、随主题切换的语法配色
-- **流式响应实时渲染** — SSE 与分块响应按 chunk 逐段显示，无需等待完整响应
+- **流式响应实时渲染** — SSE 与分块响应按 chunk 逐段显示；`text/event-stream` 还提供事件级视图（event / id / data 事件卡实时渲染）
+- **GraphQL body 模式** — query / variables 分栏，按 `{ query, variables }` JSON 信封发送，Postman 往返支持
+- **Binary body 模式** — 单文件按原始字节发送
+- **OAuth 2.0（客户端凭据）** — 每次发送前自动获取 Token 并以 Bearer 注入，仅内存缓存不落盘
+- **动态变量** — `{{$timestamp}}`、`{{$guid}}`、`{{$randomInt}}`、`{{$randomFullName}}` 等在发送时于任意字段实时解析
+- **精确错误诊断** — 请求失败时透出浏览器级真实网络错误码（如 `net::ERR_CONNECTION_REFUSED`）与直白的原因说明，而不是一句 "Failed to fetch"
+- **真实会话重放** — 从 DevTools 复制的 cURL 导入后按真实头重放：Cookie、Referer、User-Agent 原样送达（经 declarativeNetRequest 注入），带登录态的接口也能按浏览器行为调试
 - 响应查看器按 Content-Type 智能渲染（JSON 树、格式化 body、headers、cookies、耗时）
 - 环境与全局变量，`{{变量}}` 在 URL、headers、body、脚本中统一替换
-- 前置/后置脚本：沙箱隔离执行，提供 Postman 风格的 `pm` API，支持 `pm.test` 断言
+- 前置/后置脚本：沙箱隔离执行，提供 Postman 风格的 `pm` API，支持 `pm.test` 断言、`pm.sendRequest`（脚本内再发请求）与 `pm.collectionVariables`（映射到全局变量——没有集合级作用域；因无集合 Runner，`pm.setNextRequest` 不支持）
 - 集合管理：树状文件夹（最多 5 层）、复制、移动
 - 请求标签页：多开请求、像浏览器标签一样切换/关闭；已保存请求的标签页重载后自动恢复
-- 请求历史（有上限），支持重发
-- 导入 cURL 命令、OpenAPI/Swagger 规范、ApiFox 项目；导出集合；任意请求复制为 cURL
+- 请求历史（有上限），支持重发；可勾选两条记录对比响应体差异
+- 集合 Runner（最小版）：右键文件夹按顺序运行请求，支持间隔与结果汇总
+- 导入 Postman Collection v2.1 备份（自动识别格式）、cURL 命令、Insomnia v4 导出、HAR 抓包、OpenAPI/Swagger 规范、Apifox 项目；集合可导出回 Postman v2.1 或 OpenAPI；任意请求复制为 cURL
 - 浏览器 Cookie 转发 + 通过 Service Worker 绕过 CORS
 - 命令面板（⌘K）与快捷键：发送 / 保存 / 切换请求 / 切换环境
 - 英文 & 简体中文界面
@@ -51,7 +58,7 @@
 - **名称**：Pico API（简称 **Pico**）
 - **发音**："PEE-co"（与 "echo" 押韵，不是 "pick-o"）
 - **Tagline**：The smallest meaningful unit of a REST client
-- **主色**：cyan/teal（`#00C9A7`）— 取其快速、干净的视觉感受
+- **主色**：深青绿（`#088066`）— 为白字 AA 对比度而加深；纸飞机 logo 呼应发送按钮
 
 ## 技术栈
 

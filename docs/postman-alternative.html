@@ -49,7 +49,7 @@
       {
         "@type": "Question",
         "name": "Can I import my Postman or cURL requests?",
-        "acceptedAnswer": { "@type": "Answer", "text": "You can paste any cURL command and Pico API reconstructs the request. OpenAPI/Swagger specs and ApiFox projects import as collections." }
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Postman Collection v2.1 backups import directly — the import dialog auto-detects the format, preserving nested folders and request order — and collections export back to Postman v2.1 losslessly. You can also paste any cURL command, and OpenAPI/Swagger specs and Apifox projects import as collections." }
       },
       {
         "@type": "Question",
@@ -158,7 +158,8 @@
           <tr><td>Streaming (SSE) live view</td><td class="yes">Built-in, real-time</td><td>Limited</td></tr>
           <tr><td>Scripts &amp; tests</td><td class="yes">pm.* API (Postman-style)</td><td>Full JS runtime</td></tr>
           <tr><td>cURL import</td><td class="yes">Paste &amp; parse</td><td>Import wizard</td></tr>
-          <tr><td>OpenAPI / ApiFox import</td><td class="yes">Yes</td><td>OpenAPI yes</td></tr>
+          <tr><td>Postman Collection import/export</td><td class="yes">Yes (v2.1, lossless)</td><td>Import wizard</td></tr>
+          <tr><td>OpenAPI / Apifox import</td><td class="yes">Yes</td><td>OpenAPI yes</td></tr>
           <tr><td>Team collaboration</td><td>—</td><td>Yes (paid tiers)</td></tr>
           <tr><td>Mock servers / monitors</td><td>—</td><td>Yes</td></tr>
           <tr><td>Price</td><td class="yes">Free</td><td>Free tier + paid plans</td></tr>
@@ -188,7 +189,7 @@
       <h3>Does Pico API support Postman scripts and tests?</h3>
       <p>Yes. Pre-request and post-response scripts use the Postman-style <code>pm.*</code> API, including <code>pm.test</code> assertions, <code>pm.environment</code>, <code>pm.globals</code> and <code>pm.variables</code>.</p>
       <h3>Can I import my Postman or cURL requests?</h3>
-      <p>You can paste any cURL command and Pico API reconstructs the request. OpenAPI/Swagger specs and ApiFox projects import as collections.</p>
+      <p>Yes. Postman Collection v2.1 backups import directly — the import dialog auto-detects the format, preserving nested folders and request order — and collections export back to Postman v2.1 losslessly. You can also paste any cURL command, and OpenAPI/Swagger specs and Apifox projects import as collections.</p>
       <h3>Where is my data stored?</h3>
       <p>Everything — collections, environments, history — is stored locally in your browser via IndexedDB. Nothing is uploaded, and there are no analytics or ads. See the <a href="privacy.html">privacy policy</a>.</p>
     </section>

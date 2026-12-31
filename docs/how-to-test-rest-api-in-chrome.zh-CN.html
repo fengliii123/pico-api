@@ -116,8 +116,8 @@
     <header class="hero">
       <h1>如何在 Chrome 里测试 REST API</h1>
       <p class="tagline">
-        测试接口不需要桌面客户端,也不需要注册账号。这篇指南带你从浏览器
-        标签页里发出第一个 HTTP 请求——用 Pico API,免费、数据本地优先,
+        测试接口不需要桌面客户端，也不需要注册账号。这篇指南带你从浏览器
+        标签页里发出第一个 HTTP 请求——用 Pico API,免费、数据本地优先，
         全程五分钟左右。
       </p>
     </header>
@@ -128,7 +128,7 @@
       <div class="step-num">1</div>
       <div>
         <h2>安装 Chrome 接口测试插件</h2>
-        <p><a href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl"><strong>从 Chrome 应用商店安装 Pico API</strong></a>(或在商店搜索「Pico API」)。点击工具栏图标,客户端就会在普通标签页里打开——无需注册、无需配置工作区,所有数据都留在你自己的电脑上。</p>
+        <p><a href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl"><strong>从 Chrome 应用商店安装 Pico API</strong></a>(或在商店搜索「Pico API」)。点击工具栏图标，客户端就会在普通标签页里打开——无需注册、无需配置工作区，所有数据都留在你自己的电脑上。</p>
       </div>
     </div>
 
@@ -136,7 +136,7 @@
       <div class="step-num">2</div>
       <div>
         <h2>输入接口地址和方法</h2>
-        <p>选择 HTTP 方法——<code>GET</code>、<code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code>、<code>HEAD</code>、<code>OPTIONS</code>——然后输入接口地址,例如 <code>https://api.example.com/v1/users</code>。查询参数填在 Params 表格,输入时会自动同步进 URL。</p>
+        <p>选择 HTTP 方法——<code>GET</code>、<code>POST</code>、<code>PUT</code>、<code>PATCH</code>、<code>DELETE</code>、<code>HEAD</code>、<code>OPTIONS</code>——然后输入接口地址，例如 <code>https://api.example.com/v1/users</code>。查询参数填在 Params 表格，输入时会自动同步进 URL。</p>
       </div>
     </div>
 
@@ -144,10 +144,10 @@
       <div class="step-num">3</div>
       <div>
         <h2>添加请求头、认证和请求体</h2>
-        <p>大多数接口都需要认证请求头。用内置的认证方式(Bearer Token、Basic、API Key),不用手写请求头。带请求体的请求可以选择格式:</p>
+        <p>大多数接口都需要认证请求头。用内置的认证方式（Bearer Token、Basic、API Key），不用手写请求头。带请求体的请求可以选择格式:</p>
         <ul>
-          <li><strong>raw JSON</strong>——Content-Type 自动识别,输入时实时校验合法性</li>
-          <li><strong>x-www-form-urlencoded</strong> 和 <strong>multipart/form-data</strong>——键值行编辑,支持文件上传</li>
+          <li><strong>raw JSON</strong>——Content-Type 自动识别，输入时实时校验合法性</li>
+          <li><strong>x-www-form-urlencoded</strong> 和 <strong>multipart/form-data</strong>——键值行编辑，支持文件上传</li>
           <li><strong>XML / 纯文本</strong></li>
         </ul>
       </div>
@@ -157,7 +157,7 @@
       <div class="step-num">4</div>
       <div>
         <h2>发送并查看响应</h2>
-        <p>点击<strong>发送</strong>(或 ⌘/Ctrl+Enter)。响应面板展示状态码、耗时、大小、请求头、Cookie,以及可折叠的 JSON 树(每个节点都能复制路径)。流式接口(SSE、分块传输)会边到达边渲染——对接 AI/LLM 类接口特别有用。</p>
+        <p>点击<strong>发送</strong>（或 ⌘/Ctrl+Enter）。响应面板展示状态码、耗时、大小、请求头、Cookie,以及可折叠的 JSON 树（每个节点都能复制路径）。流式接口（SSE、分块传输）会边到达边渲染——对接 AI/LLM 类接口特别有用。</p>
       </div>
     </div>
 
@@ -165,7 +165,7 @@
       <div class="step-num">5</div>
       <div>
         <h2>用环境变量区分开发 / 测试 / 生产</h2>
-        <p>不用每次改 URL:为每个环境定义一次 <code>{{baseUrl}}</code>,在侧栏切换环境,同一份请求就能指向你选定的服务器。</p>
+        <p>不用每次改 URL:为每个环境定义一次 <code>{{baseUrl}}</code>,在侧栏切换环境，同一份请求就能指向你选定的服务器。</p>
       </div>
     </div>
 
@@ -177,7 +177,7 @@
         <pre><code>pm.test('returns 200', () =&gt; pm.response.code === 200)
 pm.test('user list is an array', () =&gt;
   Array.isArray(pm.response.json()))</code></pre>
-        <p>每次发送后,通过/失败结果出现在「测试」标签里,接口回归问题一眼可见。</p>
+        <p>每次发送后，通过/失败结果出现在「测试」标签里，接口回归问题一眼可见。</p>
       </div>
     </div>
 
@@ -185,7 +185,7 @@ pm.test('user list is an array', () =&gt;
       <div class="step-num">7</div>
       <div>
         <h2>把已有的请求带过来</h2>
-        <p>把 cURL 命令粘贴进「导入」,Pico API 会还原整个请求——也可以先用<a href="curl-converter.zh-CN.html">在线 cURL 解析器</a>预览能解析出什么。OpenAPI/Swagger 文档和 ApiFox 工程也能整包导入成接口集合。</p>
+        <p>把 cURL 命令粘贴进「导入」，Pico API 会还原整个请求——也可以先用<a href="curl-converter.zh-CN.html">在线 cURL 解析器</a>预览能解析出什么。Postman Collection v2.1 备份、OpenAPI/Swagger 文档和 Apifox 工程也能整包导入成接口集合。</p>
       </div>
     </div>
 

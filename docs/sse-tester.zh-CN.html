@@ -134,8 +134,8 @@
     <header class="hero">
       <h1>SSE 测试工具</h1>
       <p class="tagline">
-        在浏览器里直接测试 Server-Sent Events。连接真实的 SSE 接口,实时查看
-        事件到达;也可以运行模拟流,看看流式响应是如何渲染的。全程客户端运行,
+        在浏览器里直接测试 Server-Sent Events。连接真实的 SSE 接口，实时查看
+        事件到达；也可以运行模拟流，看看流式响应是如何渲染的。全程客户端运行，
         不上传任何数据。
       </p>
       <div class="cta-row" style="margin: 20px 0 0">
@@ -169,7 +169,7 @@
           </div>
           <div class="meta-row"><span class="status"><span class="dot" id="connDot"></span><span id="connStatus">空闲</span></span><span id="connChunks">0 个事件</span></div>
           <pre class="stream-box" id="connStream"></pre>
-          <p class="hint">地址留空直接点<strong>连接</strong>,会启动内置演示流——由本地 Service Worker 生成,离线可用。或者粘贴你正在开发的 SSE 地址;它必须允许跨域(CORS)并使用 <code>https://</code>(<code>http://localhost</code> 也可以)。</p>
+          <p class="hint">地址留空直接点<strong>连接</strong>，会启动内置演示流——由本地 Service Worker 生成，离线可用。或者粘贴你正在开发的 SSE 地址；它必须允许跨域（CORS）并使用 <code>https://</code>(<code>http://localhost</code> 也可以)。</p>
           <p class="err" id="connErr" hidden></p>
         </div>
       </div>
@@ -179,8 +179,8 @@
       <h2>你能看到什么</h2>
       <p>
         每个分块或事件到达的瞬间就会上屏——不需要等整个响应结束。状态圆点显示
-        连接状态,计数器记录耗时与分块数,停止按钮可以在传输中途打断。这正是
-        <a href="./">Pico API</a> 响应面板渲染流式响应体的方式:逐块累积、
+        连接状态，计数器记录耗时与分块数，停止按钮可以在传输中途打断。这正是
+        <a href="./">Pico API</a> 响应面板渲染流式响应体的方式：逐块累积、
         逐块计时、自动滚动、随时中断。
       </p>
     </section>
@@ -188,20 +188,20 @@
     <section>
       <h2>为什么要在浏览器里测 SSE</h2>
       <ul>
-        <li>验证接口确实在流式输出——看到真实的事件格式与节奏,而不是 curl 打出来的死文本</li>
+        <li>验证接口确实在流式输出——看到真实的事件格式与节奏，而不是 curl 打出来的死文本</li>
         <li>调试 LLM 的 token 流(<code>text/event-stream</code>),不用临时写脚本</li>
-        <li>观察断线重连行为:连接掉线后浏览器做了什么</li>
-        <li>后端还在迭代事件结构时,实时确认事件内容</li>
+        <li>观察断线重连行为：连接掉线后浏览器做了什么</li>
+        <li>后端还在迭代事件结构时，实时确认事件内容</li>
       </ul>
     </section>
 
     <section>
       <h2>Pico API 比这个页面强在哪</h2>
-      <p>这个页面受浏览器 <code>EventSource</code> API 限制——无法发送 <code>Authorization</code> 请求头,也只能访问返回宽松 CORS 头的接口。Pico API 插件没有这些限制:</p>
+      <p>这个页面受浏览器 <code>EventSource</code> API 限制——无法发送 <code>Authorization</code> 请求头，也只能访问返回宽松 CORS 头的接口。Pico API 插件没有这些限制:</p>
       <ul>
-        <li>请求经由扩展的 Service Worker 发出,<strong>不受 CORS 限制</strong>,认证请求头(Bearer、API Key、Cookie)都能正常携带</li>
-        <li>支持<strong>任意分块响应</strong>,不只是 <code>text/event-stream</code>——NDJSON、LLM 输出、普通分块 HTML 都行</li>
-        <li>完整的响应统计:状态码、耗时、大小、请求头——还能把请求保存进接口集合</li>
+        <li>请求经由扩展的 Service Worker 发出，<strong>不受 CORS 限制</strong>，认证请求头（Bearer、API Key、Cookie）都能正常携带</li>
+        <li>支持<strong>任意分块响应</strong>，不只是 <code>text/event-stream</code>——NDJSON、LLM 输出、普通分块 HTML 都行</li>
+        <li>完整的响应统计：状态码、耗时、大小、请求头——还能把请求保存进接口集合</li>
       </ul>
       <div class="cta-row" style="margin: 20px 0 0">
         <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/nckjedkhineddehjkdlgaibfgpacmhcl">测试真实接口 — 免费安装</a>
@@ -210,12 +210,12 @@
 
     <section class="faq">
       <h2>常见问题</h2>
-      <h3>为什么我的接口点「连接」会失败?</h3>
-      <p><code>EventSource</code> 无法携带 <code>Authorization</code> 请求头,且要求接口允许跨域。大多数真实 API 至少踩中一条——这正是 Pico API 通过 Service Worker 解决的问题。</p>
-      <h3>能在这里测 OpenAI 风格的流式 API 吗?</h3>
-      <p>一般不行:这类接口要求认证请求头,而 <code>EventSource</code> 发不了。Pico API 可以像普通请求一样携带它们,并实时渲染 token 流。</p>
-      <h3>我的接口地址和数据会被上传吗?</h3>
-      <p>不会。这个页面是纯静态 HTML,连接由你的浏览器直接发往你粘贴的地址。没有统计埋点,也没有后端。</p>
+      <h3>为什么我的接口点「连接」会失败？</h3>
+      <p><code>EventSource</code> 无法携带 <code>Authorization</code> 请求头，且要求接口允许跨域。大多数真实 API 至少踩中一条——这正是 Pico API 通过 Service Worker 解决的问题。</p>
+      <h3>能在这里测 OpenAI 风格的流式 API 吗？</h3>
+      <p>一般不行：这类接口要求认证请求头，而 <code>EventSource</code> 发不了。Pico API 可以像普通请求一样携带它们，并实时渲染 token 流。</p>
+      <h3>我的接口地址和数据会被上传吗？</h3>
+      <p>不会。这个页面是纯静态 HTML,连接由你的浏览器直接发往你粘贴的地址。没有统计埋点，也没有后端。</p>
     </section>
 
     <div class="cta-row">
