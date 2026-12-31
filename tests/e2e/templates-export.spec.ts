@@ -15,7 +15,7 @@ test.describe('request templates', () => {
     await openApp(page)
     await page.locator('.sidebar .header-btn').nth(1).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog).toContainText('Request Templates', { timeout: 8000 })
+    await expect(dialog).toContainText('请求模板', { timeout: 8000 })
 
     // Category switch highlights the item and filters the list.
     const webhookCat = dialog.locator('.category-item').filter({ hasText: 'Webhook' })
@@ -34,7 +34,7 @@ test.describe('request templates', () => {
 test.describe('export modal formats', () => {
   test('Postman Collection is the default export format', async ({ page }) => {
     await openApp(page)
-    await page.locator('.sidebar').getByRole('button', { name: /export/i }).click()
+    await page.locator('.sidebar').getByRole('button', { name: /export|导出/i }).click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ timeout: 8000 })
 
@@ -45,7 +45,7 @@ test.describe('export modal formats', () => {
 
   test('switching formats swaps the segmented selection', async ({ page }) => {
     await openApp(page)
-    await page.locator('.sidebar').getByRole('button', { name: /export/i }).click()
+    await page.locator('.sidebar').getByRole('button', { name: /export|导出/i }).click()
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ timeout: 8000 })
     const openapiOpt = dialog.locator('.ant-segmented-item').filter({ hasText: 'OpenAPI' })
@@ -60,7 +60,7 @@ test.describe('export modal formats', () => {
 
   test('downloading Postman format names the file .postman_collection.json', async ({ page }) => {
     await openApp(page)
-    await page.locator('.sidebar').getByRole('button', { name: /export/i }).click()
+    await page.locator('.sidebar').getByRole('button', { name: /export|导出/i }).click()
     const dialog = page.getByRole('dialog')
     await dialog.locator('.ant-segmented-item').filter({ hasText: 'Postman Collection' }).click()
     const [download] = await Promise.all([

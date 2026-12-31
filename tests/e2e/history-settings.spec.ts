@@ -59,7 +59,7 @@ test.describe('request lifecycle', () => {
 
     // Duplicate via context menu.
     await row.click({ button: 'right' })
-    await page.getByText('复制', { exact: true }).click()
+    await page.getByText('创建副本', { exact: true }).click()
     await expect(page.locator('.tree-row').filter({ hasText: 'e2e saved req' }).nth(1)).toBeVisible({ timeout: 10_000 })
 
     // Delete both to leave the tree clean (two danger-menu deletes).
@@ -92,6 +92,16 @@ test.describe('settings & theming', () => {
     await expect
       .poll(async () => await page.evaluate(() => localStorage.getItem('mp2:theme')), { timeout: 5000 })
       .toBe('"light"')
+  })
+
+  test('cookie viewer shows the extension-only hint outside the extension runtime', async ({ page }) => {
+    await openApp(page)
+    await page.locator('.sidebar').getByRole('button', { name: /设置/ }).click()
+    const modal = page.locator('.ant-modal')
+    await expect(modal).toBeVisible({ timeout: 10_000 })
+    // Preview/dev mode has no chrome.cookies API — the section must say so
+    // instead of rendering an empty list.
+    await expect(modal.locator('.cookie-unsupported')).toContainText('Cookie 列表仅在扩展环境中可用。', { timeout: 5000 })
   })
 
   test('locale switch relabels the UI and renames untouched seeds', async ({ page }) => {

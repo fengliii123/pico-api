@@ -9,6 +9,8 @@ import { Modal, Button, Tabs, message } from 'ant-design-vue'
 import { ApiOutlined, LockOutlined, ThunderboltOutlined, RocketOutlined, CloudOutlined, KeyOutlined } from '@ant-design/icons-vue'
 import { useRequestStore } from '@/stores/request'
 import { useResponseStore } from '@/stores/response'
+import { useI18n } from '@/i18n/useI18n'
+import { fmt, type Translations } from '@/i18n'
 
 const props = defineProps<{
   open: boolean
@@ -20,11 +22,12 @@ const emit = defineEmits<{
 
 const reqStore = useRequestStore()
 const resStore = useResponseStore()
+const { t } = useI18n()
 
 interface Template {
   id: string
-  name: string
-  description: string
+  nameKey: keyof Translations
+  descriptionKey: keyof Translations
   icon: any
   method: string
   url: string
@@ -41,8 +44,8 @@ const templates: Template[] = [
   // OAuth 2.0
   {
     id: 'oauth-token',
-    name: 'OAuth 2.0 Token Request',
-    description: 'Request an access token using client credentials',
+    nameKey: 'tplOauthToken',
+    descriptionKey: 'tplOauthTokenDesc',
     icon: LockOutlined,
     method: 'POST',
     url: 'https://{{auth_host}}/oauth/token',
@@ -58,8 +61,8 @@ const templates: Template[] = [
   },
   {
     id: 'oauth-refresh',
-    name: 'OAuth 2.0 Refresh Token',
-    description: 'Refresh an expired access token',
+    nameKey: 'tplOauthRefresh',
+    descriptionKey: 'tplOauthRefreshDesc',
     icon: LockOutlined,
     method: 'POST',
     url: 'https://{{auth_host}}/oauth/token',
@@ -76,8 +79,8 @@ const templates: Template[] = [
   // GraphQL
   {
     id: 'graphql-query',
-    name: 'GraphQL Query',
-    description: 'Execute a GraphQL query',
+    nameKey: 'tplGraphqlQuery',
+    descriptionKey: 'tplGraphqlQueryDesc',
     icon: ThunderboltOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/graphql',
@@ -102,8 +105,8 @@ const templates: Template[] = [
   },
   {
     id: 'graphql-mutation',
-    name: 'GraphQL Mutation',
-    description: 'Execute a GraphQL mutation',
+    nameKey: 'tplGraphqlMutation',
+    descriptionKey: 'tplGraphqlMutationDesc',
     icon: ThunderboltOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/graphql',
@@ -133,8 +136,8 @@ const templates: Template[] = [
   },
   {
     id: 'graphql-introspection',
-    name: 'GraphQL Introspection',
-    description: 'Fetch schema introspection',
+    nameKey: 'tplGraphqlIntrospection',
+    descriptionKey: 'tplGraphqlIntrospectionDesc',
     icon: ThunderboltOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/graphql',
@@ -153,8 +156,8 @@ const templates: Template[] = [
   // REST API
   {
     id: 'rest-crud-get',
-    name: 'REST GET Resource',
-    description: 'Fetch a single resource by ID',
+    nameKey: 'tplRestGet',
+    descriptionKey: 'tplRestGetDesc',
     icon: ApiOutlined,
     method: 'GET',
     url: 'https://{{api_host}}/api/{{resource}}/{{id}}',
@@ -165,8 +168,8 @@ const templates: Template[] = [
   },
   {
     id: 'rest-crud-list',
-    name: 'REST GET List',
-    description: 'Fetch paginated list of resources',
+    nameKey: 'tplRestList',
+    descriptionKey: 'tplRestListDesc',
     icon: ApiOutlined,
     method: 'GET',
     url: 'https://{{api_host}}/api/{{resource}}?page={{page}}&limit={{limit}}',
@@ -177,8 +180,8 @@ const templates: Template[] = [
   },
   {
     id: 'rest-crud-create',
-    name: 'REST POST Create',
-    description: 'Create a new resource',
+    nameKey: 'tplRestCreate',
+    descriptionKey: 'tplRestCreateDesc',
     icon: ApiOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/api/{{resource}}',
@@ -197,8 +200,8 @@ const templates: Template[] = [
   },
   {
     id: 'rest-crud-update',
-    name: 'REST PUT Update',
-    description: 'Full update of a resource',
+    nameKey: 'tplRestUpdate',
+    descriptionKey: 'tplRestUpdateDesc',
     icon: ApiOutlined,
     method: 'PUT',
     url: 'https://{{api_host}}/api/{{resource}}/{{id}}',
@@ -218,8 +221,8 @@ const templates: Template[] = [
   },
   {
     id: 'rest-crud-delete',
-    name: 'REST DELETE',
-    description: 'Delete a resource',
+    nameKey: 'tplRestDelete',
+    descriptionKey: 'tplRestDeleteDesc',
     icon: ApiOutlined,
     method: 'DELETE',
     url: 'https://{{api_host}}/api/{{resource}}/{{id}}',
@@ -231,8 +234,8 @@ const templates: Template[] = [
   // Webhook
   {
     id: 'webhook-github-pr',
-    name: 'GitHub Webhook (PR)',
-    description: 'Verify GitHub pull request webhook',
+    nameKey: 'tplWebhookGithubPr',
+    descriptionKey: 'tplWebhookGithubPrDesc',
     icon: RocketOutlined,
     method: 'POST',
     url: 'https://your-webhook-endpoint.com/github/pr',
@@ -258,8 +261,8 @@ const templates: Template[] = [
   },
   {
     id: 'webhook-stripe',
-    name: 'Stripe Webhook',
-    description: 'Handle Stripe payment events',
+    nameKey: 'tplWebhookStripe',
+    descriptionKey: 'tplWebhookStripeDesc',
     icon: RocketOutlined,
     method: 'POST',
     url: 'https://your-webhook-endpoint.com/stripe/webhook',
@@ -287,8 +290,8 @@ const templates: Template[] = [
   // Authentication
   {
     id: 'auth-login',
-    name: 'Login / Authenticate',
-    description: 'Authenticate user with credentials',
+    nameKey: 'tplAuthLogin',
+    descriptionKey: 'tplAuthLoginDesc',
     icon: KeyOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/auth/login',
@@ -306,8 +309,8 @@ const templates: Template[] = [
   },
   {
     id: 'auth-logout',
-    name: 'Logout',
-    description: 'Invalidate session or token',
+    nameKey: 'tplAuthLogout',
+    descriptionKey: 'tplAuthLogoutDesc',
     icon: KeyOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/auth/logout',
@@ -317,8 +320,8 @@ const templates: Template[] = [
   },
   {
     id: 'auth-register',
-    name: 'Register / Sign Up',
-    description: 'Create a new user account',
+    nameKey: 'tplAuthRegister',
+    descriptionKey: 'tplAuthRegisterDesc',
     icon: KeyOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/auth/register',
@@ -339,8 +342,8 @@ const templates: Template[] = [
   // File Upload
   {
     id: 'upload-formdata',
-    name: 'File Upload (multipart/form-data)',
-    description: 'Upload a file using form data',
+    nameKey: 'tplUploadFormdata',
+    descriptionKey: 'tplUploadFormdataDesc',
     icon: CloudOutlined,
     method: 'POST',
     url: 'https://{{api_host}}/upload',
@@ -359,8 +362,8 @@ const templates: Template[] = [
   // Health Check
   {
     id: 'health-check',
-    name: 'Health Check',
-    description: 'Check API service health',
+    nameKey: 'tplHealthCheck',
+    descriptionKey: 'tplHealthCheckDesc',
     icon: CloudOutlined,
     method: 'GET',
     url: 'https://{{api_host}}/health',
@@ -368,8 +371,8 @@ const templates: Template[] = [
   },
   {
     id: 'health-ready',
-    name: 'Readiness Probe',
-    description: 'Check if service is ready to accept traffic',
+    nameKey: 'tplHealthReady',
+    descriptionKey: 'tplHealthReadyDesc',
     icon: CloudOutlined,
     method: 'GET',
     url: 'https://{{api_host}}/ready',
@@ -377,25 +380,26 @@ const templates: Template[] = [
   }
 ]
 
-// Categorize templates
+// Categorize templates. Keys are stable ids; labels render via i18n.
 const categories = computed(() => {
-  const cats: Record<string, Template[]> = {
-    'OAuth 2.0': templates.filter(t => t.id.startsWith('oauth')),
-    'GraphQL': templates.filter(t => t.id.startsWith('graphql')),
-    'REST API': templates.filter(t => t.id.startsWith('rest')),
-    'Webhook': templates.filter(t => t.id.startsWith('webhook')),
-    'Authentication': templates.filter(t => t.id.startsWith('auth')),
-    'File Upload': templates.filter(t => t.id.startsWith('upload')),
-    'Health Check': templates.filter(t => t.id.startsWith('health'))
+  const cats: Record<string, { labelKey: keyof Translations; items: Template[] }> = {
+    oauth: { labelKey: 'tplCatOauth', items: templates.filter(tpl => tpl.id.startsWith('oauth')) },
+    graphql: { labelKey: 'tplCatGraphql', items: templates.filter(tpl => tpl.id.startsWith('graphql')) },
+    rest: { labelKey: 'tplCatRest', items: templates.filter(tpl => tpl.id.startsWith('rest')) },
+    webhook: { labelKey: 'tplCatWebhook', items: templates.filter(tpl => tpl.id.startsWith('webhook')) },
+    auth: { labelKey: 'tplCatAuth', items: templates.filter(tpl => tpl.id.startsWith('auth')) },
+    upload: { labelKey: 'tplCatUpload', items: templates.filter(tpl => tpl.id.startsWith('upload')) },
+    health: { labelKey: 'tplCatHealth', items: templates.filter(tpl => tpl.id.startsWith('health')) }
   }
   return cats
 })
 
-const activeCategory = ref('REST API')
+const activeCategory = ref('rest')
 
 function useTemplate(template: Template) {
   reqStore.newRequest(null)
-  reqStore.setName(template.name)
+  const name = t.value[template.nameKey]
+  reqStore.setName(name)
   reqStore.setMethod(template.method as any)
   reqStore.setUrl(template.url)
   reqStore.setHeaders(template.headers)
@@ -407,7 +411,7 @@ function useTemplate(template: Template) {
   }
 
   resStore.setActive(null)
-  message.success(`Created "${template.name}" template`)
+  message.success(fmt(t.value.tplCreated, { name }))
   emit('update:open', false)
 }
 
@@ -419,7 +423,7 @@ function close() {
 <template>
   <Modal
     :open="open"
-    title="Request Templates"
+    :title="t.templates"
     width="min(800px, 92vw)"
     :footer="null"
     @cancel="close"
@@ -427,29 +431,29 @@ function close() {
     <div class="templates-modal">
       <div class="template-sidebar">
         <div
-          v-for="(items, category) in categories"
+          v-for="(cat, category) in categories"
           :key="category"
           class="category-item"
           :class="{ active: activeCategory === category }"
           @click="activeCategory = category"
         >
-          {{ category }}
-          <span class="category-count">{{ items.length }}</span>
+          {{ t[cat.labelKey] }}
+          <span class="category-count">{{ cat.items.length }}</span>
         </div>
       </div>
 
       <div class="template-list">
         <div
-          v-for="template in categories[activeCategory]"
+          v-for="template in categories[activeCategory].items"
           :key="template.id"
           class="template-card"
           @click="useTemplate(template)"
         >
           <div class="template-header">
             <component :is="template.icon" class="template-icon" />
-            <span class="template-name">{{ template.name }}</span>
+            <span class="template-name">{{ t[template.nameKey] }}</span>
           </div>
-          <p class="template-description">{{ template.description }}</p>
+          <p class="template-description">{{ t[template.descriptionKey] }}</p>
           <div class="template-meta">
             <span class="template-method" :class="`method-${template.method.toLowerCase()}`">
               {{ template.method }}

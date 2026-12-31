@@ -7,7 +7,7 @@ import { GlobalOutlined } from '@ant-design/icons-vue'
 import { useI18n, type Locale } from '@/i18n/useI18n'
 import { LOCALES } from '@/i18n'
 
-const { locale, setLocale } = useI18n()
+const { locale, setLocale, t } = useI18n()
 
 const currentLocale = computed(() => LOCALES[locale.value])
 
@@ -21,7 +21,7 @@ function selectLocale(l: Locale) {
 
 <template>
   <Dropdown trigger="click" placement="bottomRight">
-    <Button size="small" type="text" title="Change language">
+    <Button size="small" type="text" :title="t.changeLanguageTitle">
       <template #icon><GlobalOutlined /></template>
       <span class="locale-label">{{ currentLocale.flag }}</span>
     </Button>

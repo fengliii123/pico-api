@@ -27,7 +27,6 @@ export interface Translations {
   sendStreaming: string
   cancel: string
   delete: string
-  edit: string
   copy: string
   import: string
   export: string
@@ -42,8 +41,20 @@ export interface Translations {
   download: string
   refresh: string
   clearAll: string
-  select: string
-  replace: string
+
+  // Toolbar tooltips
+  toolbarHistoryTip: string
+  toolbarTemplatesTip: string
+  toolbarImportTip: string
+  toolbarExportTip: string
+  changeLanguageTitle: string
+
+  // Command palette categories
+  paletteActions: string
+  paletteRequests: string
+  paletteRecentHistory: string
+  paletteFolders: string
+  paletteEnvironments: string
 
   // Collections
   newFolder: string
@@ -52,14 +63,24 @@ export interface Translations {
   duplicate: string
   deleteFolder: string
   deleteRequest: string
-  moveToFolder: string
+  runFolder: string
+  runnerNoRequests: string
+  runnerDirectOnly: string
+  runnerNoScripts: string
+  runnerDelay: string
+  runnerStart: string
+  runnerDone: string
+  runnerPending: string
+  runnerRunning: string
+  runnerFailed: string
+  runnerAborted: string
+  runnerSkipped: string
   copyAsCurl: string
   copyAsFetch: string
   exportOpenApi: string
 
   // Requests
   requestName: string
-  url: string
   params: string
   headers: string
   body: string
@@ -87,11 +108,54 @@ export interface Translations {
   noEnvironment: string
 
   // History
-  history: string
   clearHistory: string
 
   // Templates
   templates: string
+  tplCreated: string
+  tplCatOauth: string
+  tplCatGraphql: string
+  tplCatRest: string
+  tplCatWebhook: string
+  tplCatAuth: string
+  tplCatUpload: string
+  tplCatHealth: string
+  tplOauthToken: string
+  tplOauthTokenDesc: string
+  tplOauthRefresh: string
+  tplOauthRefreshDesc: string
+  tplGraphqlQuery: string
+  tplGraphqlQueryDesc: string
+  tplGraphqlMutation: string
+  tplGraphqlMutationDesc: string
+  tplGraphqlIntrospection: string
+  tplGraphqlIntrospectionDesc: string
+  tplRestGet: string
+  tplRestGetDesc: string
+  tplRestList: string
+  tplRestListDesc: string
+  tplRestCreate: string
+  tplRestCreateDesc: string
+  tplRestUpdate: string
+  tplRestUpdateDesc: string
+  tplRestDelete: string
+  tplRestDeleteDesc: string
+  tplWebhookGithubPr: string
+  tplWebhookGithubPrDesc: string
+  tplWebhookStripe: string
+  tplWebhookStripeDesc: string
+  tplAuthLogin: string
+  tplAuthLoginDesc: string
+  tplAuthLogout: string
+  tplAuthLogoutDesc: string
+  tplAuthRegister: string
+  tplAuthRegisterDesc: string
+  tplUploadFormdata: string
+  tplUploadFormdataDesc: string
+  tplHealthCheck: string
+  tplHealthCheckDesc: string
+  tplHealthReady: string
+  tplHealthReadyDesc: string
 
   // Settings
   settings: string
@@ -103,6 +167,8 @@ export interface Translations {
   errDnsMessage: string
   errTlsMessage: string
   exportDuplicatesWarning: string
+  exportDuplicateDetail: string
+  unfiledPlain: string
   netErrorCode: string
   sendBrowserCookies: string
   keyboardShortcuts: string
@@ -116,28 +182,10 @@ export interface Translations {
   unitTags: string
   duplicatesSkipped: string
   exported: string
-  error: string
-  success: string
-  warning: string
   enterUrl: string
-
-  // HTTP Methods
-  GET: string
-  POST: string
-  PUT: string
-  PATCH: string
-  DELETE: string
-  HEAD: string
-  OPTIONS: string
-
-  // Status codes
-  status: string
-  time: string
-  size: string
 
   // Empty states
   sendRequest: string
-  createFolder: string
 
   // Quick start
   tryExample: string
@@ -154,7 +202,6 @@ export interface Translations {
   description: string
   scope: string
   folder: string
-  preview: string
 
   // KV table
   addRow: string
@@ -168,6 +215,12 @@ export interface Translations {
   bodyModeUrlencoded: string
   bodyModeFormdata: string
   bodyModeRaw: string
+  bodyModeGraphql: string
+  bodyModeBinary: string
+  binaryHint: string
+  graphqlQueryLabel: string
+  graphqlVariablesLabel: string
+  graphqlEmptyHint: string
   methodNoBodyHint: string
   fieldName: string
   textValue: string
@@ -213,8 +266,6 @@ export interface Translations {
   forbidden: string
   clientError: string
   openUrlNewTab: string
-  requestHeaders: string
-  requestBody: string
 
   // CollectionTree
   cannotDeleteNonEmptyFolder: string
@@ -222,7 +273,6 @@ export interface Translations {
   unnamedRequest: string
   noFoldersYet: string
   createFolderHint: string
-  selectedCount: string
   unfiledRoot: string
   filterFolders: string
   noMatchingFolders: string
@@ -232,6 +282,7 @@ export interface Translations {
   globalsDescription: string
   variableName: string
   variableUsageHint: string
+  dynamicVariablesHint: string
   noVariablesHint: string
   noGlobalsHint: string
   selectEnvironmentHint: string
@@ -256,7 +307,6 @@ export interface Translations {
   apifoxProjectNotFound: string
 
   // Export modal
-  exportAsOpenapi: string
   exportScopeSingle: string
   exportScopeFolder: string
   exportScopeCollection: string
@@ -269,6 +319,8 @@ export interface Translations {
   loading: string
   receiving: string
   receivingBinary: string
+  sseViewEvents: string
+  sseEventsUnit: string
   noHistoryEntries: string
   noMatchingEntries: string
   sendRequestsHistoryHint: string
@@ -280,6 +332,14 @@ export interface Translations {
   themeDescription: string
   autoSaveDescription: string
   sendCookiesDescription: string
+  globalTimeout: string
+  globalTimeoutHint: string
+  globalMaxResponseSize: string
+  globalMaxResponseSizeHint: string
+  cookieFilterPlaceholder: string
+  cookieDevHint: string
+  cookieEmpty: string
+  cookieCountUnit: string
   language: string
   interfaceLanguage: string
   selectLanguageHint: string
@@ -395,6 +455,17 @@ export interface Translations {
   authPassword: string
   authTokenSentAs: string
   authBasicSentAs: string
+  authOauth2: string
+  oauthGrantHint: string
+  oauthTokenUrl: string
+  oauthClientId: string
+  oauthClientSecret: string
+  oauthScope: string
+  oauthFetchToken: string
+  oauthTokenOk: string
+  oauthTokenFailed: string
+  oauthTokenMissing: string
+  oauthSendNote: string
 
   // Script editor
   preRequestHint: string
@@ -453,6 +524,12 @@ export interface Translations {
   authPrefixExample: string
   authBearerDefault: string
   deleteSelected: string
+  compareSelected: string
+  diffTitle: string
+  diffNoPreview: string
+  diffSideOlder: string
+  diffSideNewer: string
+  diffTruncated: string
   deleteSelectedConfirm: string
   copyPath: string
   ratingPromptTitle: string
@@ -471,6 +548,9 @@ export interface Translations {
   errCouldNotNormalize: string
   errRequestFailed: string
   errTimeout: string
+  errConnectionLost: string
+  errUnknownError: string
+  errNotStreamable: string
 
   untitledRequest: string
   unfiled: string

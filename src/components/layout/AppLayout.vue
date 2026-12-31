@@ -200,19 +200,19 @@ const logoSrc = computed(() => {
           <span class="sidebar-title">{{ t.appName }}</span>
         </div>
         <div class="header-actions">
-          <Button size="small" type="text" class="header-btn" @click="historyOpen = true" title="History (⌘⇧H)">
+          <Button size="small" type="text" class="header-btn" @click="historyOpen = true" :title="t.toolbarHistoryTip">
             <template #icon><HistoryOutlined /></template>
           </Button>
           <span class="header-divider" />
-          <Button size="small" type="text" class="header-btn" @click="templateOpen = true" title="Request Templates">
+          <Button size="small" type="text" class="header-btn" @click="templateOpen = true" :title="t.toolbarTemplatesTip">
             <template #icon><ThunderboltOutlined /></template>
           </Button>
           <span class="header-divider" />
-          <Button size="small" type="text" class="header-btn" @click="importOpen = true" title="Import from cURL">
+          <Button size="small" type="text" class="header-btn" @click="importOpen = true" :title="t.toolbarImportTip">
             <template #icon><ImportOutlined /></template>
           </Button>
           <span class="header-divider" />
-          <Button size="small" type="text" class="header-btn" @click="exportOpen = true" title="Export as OpenAPI">
+          <Button size="small" type="text" class="header-btn" @click="exportOpen = true" :title="t.toolbarExportTip">
             <template #icon><ExportOutlined /></template>
           </Button>
         </div>

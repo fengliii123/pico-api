@@ -16,7 +16,7 @@ import { Modal, Input, Button, Segmented, message } from 'ant-design-vue'
 import { DownloadOutlined, CopyOutlined } from '@ant-design/icons-vue'
 import { useCollectionStore } from '@/stores/collection'
 import { useRequestStore } from '@/stores/request'
-import { exportOpenApi } from '@/core/openapi/export'
+import { exportOpenApi, type ExportDuplicateWarning } from '@/core/openapi/export'
 import { exportPostmanCollection } from '@/core/postman/export'
 import { fmt } from '@/i18n'
 import { useI18n } from '@/i18n/useI18n'
@@ -71,7 +71,7 @@ const folderLabel = computed(() => {
 const exportedJson = computed(() => {
   if (scope.value === 'single' && !reqStore.draft.id) return ''
   try {
-    const warnings: string[] = []
+    const warnings: ExportDuplicateWarning[] = []
     const opts = scope.value === 'single'
       ? {
           scope: 'single' as const,
@@ -105,7 +105,11 @@ const exportedJson = computed(() => {
     if (warnings.length > 0) {
       // Same method+path saved in multiple folders — OpenAPI allows one
       // operation per method+path, so duplicates had to be dropped.
-      message.warning(fmt(t.value.exportDuplicatesWarning, { n: warnings.length }) + ' ' + warnings[0])
+      const w = warnings[0]
+      message.warning(
+        fmt(t.value.exportDuplicatesWarning, { n: warnings.length }) + ' ' +
+        fmt(t.value.exportDuplicateDetail, { method: w.method, path: w.path, tag: w.tag ?? t.value.unfiledPlain })
+      )
     }
     return json
   } catch (e: any) {

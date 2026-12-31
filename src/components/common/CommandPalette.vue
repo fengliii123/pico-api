@@ -165,7 +165,7 @@ const filteredResults = computed<{ category: string; items: CommandItem[] }[]>((
     fuzzyMatch(q, cmd.label) || fuzzyMatch(q, cmd.description || '') || fuzzyMatch(q, cmd.keywords || '')
   )
   if (filteredCommands.length > 0) {
-    results.push({ category: 'Actions', items: filteredCommands })
+    results.push({ category: t.value.paletteActions, items: filteredCommands })
   }
 
   // Requests
@@ -173,7 +173,7 @@ const filteredResults = computed<{ category: string; items: CommandItem[] }[]>((
     fuzzyMatch(q, cmd.label) || fuzzyMatch(q, cmd.description || '') || fuzzyMatch(q, cmd.keywords || '')
   )
   if (filteredRequests.length > 0) {
-    results.push({ category: 'Requests', items: filteredRequests.slice(0, 15) })
+    results.push({ category: t.value.paletteRequests, items: filteredRequests.slice(0, 15) })
   }
 
   // History
@@ -181,7 +181,7 @@ const filteredResults = computed<{ category: string; items: CommandItem[] }[]>((
     fuzzyMatch(q, cmd.label) || fuzzyMatch(q, cmd.description || '') || fuzzyMatch(q, cmd.keywords || '')
   )
   if (filteredHistory.length > 0) {
-    results.push({ category: 'Recent History', items: filteredHistory })
+    results.push({ category: t.value.paletteRecentHistory, items: filteredHistory })
   }
 
   // Folders
@@ -189,7 +189,7 @@ const filteredResults = computed<{ category: string; items: CommandItem[] }[]>((
     fuzzyMatch(q, cmd.label) || fuzzyMatch(q, cmd.keywords || '')
   )
   if (filteredFolders.length > 0) {
-    results.push({ category: 'Folders', items: filteredFolders })
+    results.push({ category: t.value.paletteFolders, items: filteredFolders })
   }
 
   // Environments
@@ -197,7 +197,7 @@ const filteredResults = computed<{ category: string; items: CommandItem[] }[]>((
     fuzzyMatch(q, cmd.label) || fuzzyMatch(q, cmd.description || '') || fuzzyMatch(q, cmd.keywords || '')
   )
   if (filteredEnvs.length > 0) {
-    results.push({ category: 'Environments', items: filteredEnvs })
+    results.push({ category: t.value.paletteEnvironments, items: filteredEnvs })
   }
 
   return results
