@@ -28,11 +28,16 @@ async function setFollowRedirects(page: Page, on: boolean) {
 }
 
 test.describe('streaming & binary', () => {
-  test('SSE stream renders live chunks and final body', async ({ page }) => {
+  test('SSE stream renders live events and final body', async ({ page }) => {
     await openApp(page)
     await sendTo(page, `${FIX}/sse`)
     // Streaming indicator appears while chunks arrive (2s total).
     await expect(page.locator('main')).toContainText(/seq/, { timeout: 10_000 })
+    // Event-level live view: named events render as cards with ids while
+    // the stream is in flight.
+    await expect(page.locator('.sse-event').first()).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('.sse-event-name').first()).toHaveText('delta')
+    await expect(page.locator('.sse-event-id').first()).toHaveText(/id: \d+/)
     // Final body has all 10 events.
     await expect(page.locator('main')).toContainText('"seq":10', { timeout: 10_000 })
     await expect(page.locator('main')).toContainText('200')

@@ -10,6 +10,7 @@ import { WarningFilled } from '@ant-design/icons-vue'
 import { useResponseStore } from '@/stores/response'
 import { useRequestStore } from '@/stores/request'
 import { classify } from '@/core/mime'
+import { parseSseEvents } from '@/core/sse'
 import ResponseErrorBanner from './ResponseErrorBanner.vue'
 import ResponseResultTabs from './ResponseResultTabs.vue'
 import { useI18n } from '@/i18n/useI18n'
@@ -41,6 +42,19 @@ const streamingChunks = computed(() =>
 const streamingMime = computed(() =>
   state.value.kind === 'streaming' ? state.value.mime : ''
 )
+const streamText = computed(() => {
+  // Read `state` directly: streamingChunks returns the SAME array reference
+  // across appends (chunks are pushed in place for O(1)), so a computed
+  // chained through it bails out on Object.is equality and never updates.
+  // state.value itself gets a new identity per append, which does notify.
+  const s = state.value
+  if (s.kind !== 'streaming') return ''
+  return s.chunks.map(c => c.text).join('')
+})
+// Event-level view for text/event-stream: parsed live so events appear as
+// they arrive. Non-SSE bodies yield [] and the raw view stays the only one.
+const streamEvents = computed(() => parseSseEvents(streamText.value))
+const streamView = ref<'events' | 'raw'>('events')
 const isStreaming = computed(() => state.value.kind === 'streaming')
 const isStreamingCompleted = computed(() =>
   state.value.kind === 'streaming' && state.value.completed === true
@@ -90,9 +104,10 @@ function scrollToBottom() {
   el.scrollTop = el.scrollHeight
 }
 
-// Watch chunk count for auto-scroll (chunks are pushed in place, so watch
-// the length — not the array reference).
-watch(() => streamingChunks.value.length, async () => {
+// Watch chunk count for auto-scroll. Read the length off `state` (same
+// reasoning as streamText: a computed over the shared array reference
+// would bail out and never fire).
+watch(() => (state.value.kind === 'streaming' ? state.value.chunks.length : 0), async () => {
   await nextTick()
   scrollToBottom()
 })
@@ -194,9 +209,30 @@ watch(state, async () => {
       <div class="streaming-header">
         <span class="streaming-badge">{{ t.receiving }}</span>
         <span class="streaming-indicator"></span>
+        <template v-if="streamEvents.length > 0 && !streamingIsBinary">
+          <span class="sse-count">{{ streamEvents.length }} {{ t.sseEventsUnit }}</span>
+          <span class="sse-view-toggle">
+            <Button size="small" :type="streamView === 'events' ? 'primary' : 'text'" @click="streamView = 'events'">
+              {{ t.sseViewEvents }}
+            </Button>
+            <Button size="small" :type="streamView === 'raw' ? 'primary' : 'text'" @click="streamView = 'raw'">
+              {{ t.rawView }}
+            </Button>
+          </span>
+        </template>
       </div>
       <div class="streaming-body" ref="streamingBodyRef" @scroll="handleScroll">
-        <pre v-if="!streamingIsBinary" class="streaming-content">{{ streamingChunks.map(c => c.text).join('') }}</pre>
+        <template v-if="!streamingIsBinary && streamView === 'events' && streamEvents.length > 0">
+          <div v-for="(ev, i) in streamEvents" :key="i" class="sse-event">
+            <div class="sse-event-head">
+              <span class="sse-event-name">{{ ev.event }}</span>
+              <span v-if="ev.id !== undefined" class="sse-event-id">id: {{ ev.id }}</span>
+              <span class="sse-event-idx">#{{ i + 1 }}</span>
+            </div>
+            <pre class="sse-event-data">{{ ev.data }}</pre>
+          </div>
+        </template>
+        <pre v-else-if="!streamingIsBinary" class="streaming-content">{{ streamText }}</pre>
         <div v-else class="streaming-binary-hint">{{ t.receivingBinary }}</div>
       </div>
     </div>
@@ -249,6 +285,32 @@ watch(state, async () => {
   border-top: 1px solid var(--border-base);
   background: var(--bg-subtle);
   overflow: hidden;
+}
+
+.sse-count { font-size: 12px; color: var(--text-tertiary); }
+.sse-view-toggle { margin-left: auto; display: flex; gap: 4px; }
+.sse-event {
+  border: 1px solid var(--border-base);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.sse-event-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 10px;
+  background: var(--bg-muted);
+  font-size: 11px;
+}
+.sse-event-name { font-weight: 600; color: var(--accent); font-family: 'SF Mono', Menlo, monospace; }
+.sse-event-id { color: var(--text-tertiary); font-family: 'SF Mono', Menlo, monospace; }
+.sse-event-idx { margin-left: auto; color: var(--text-tertiary); }
+.sse-event-data {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: 'SF Mono', Menlo, monospace;
 }
 .response-empty, .response-loading, .response-error {
   flex: 1;
