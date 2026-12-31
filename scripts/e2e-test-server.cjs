@@ -39,7 +39,7 @@ const server = http.createServer((req, res) => {
     let n = 0
     const timer = setInterval(() => {
       n += 1
-      res.write(`data: ${JSON.stringify({ seq: n })}\n\n`)
+      res.write(`event: delta\nid: ${n}\ndata: ${JSON.stringify({ seq: n })}\n\n`)
       if (n >= 10) { clearInterval(timer); res.end() }
     }, 200)
     req.on('close', () => clearInterval(timer))
@@ -60,6 +60,26 @@ const server = http.createServer((req, res) => {
         headers: req.headers,
         body
       }))
+    })
+    return
+  }
+
+  // OAuth 2.0 token endpoint: validates the client-credentials shape
+  // (Basic auth client42:s3cret + grant_type=client_credentials) and issues
+  // a fixed token, so the auth pipeline can be tested end to end.
+  if (url.pathname === '/oauth/token' && req.method === 'POST') {
+    let body = ''
+    req.on('data', c => { body += c })
+    req.on('end', () => {
+      const expected = 'Basic ' + Buffer.from('client42:s3cret').toString('base64')
+      const ok = req.headers.authorization === expected && body.includes('grant_type=client_credentials')
+      if (!ok) {
+        res.writeHead(400, { ...cors, 'Content-Type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ error: 'invalid_client', error_description: 'bad credentials or grant_type' }))
+        return
+      }
+      res.writeHead(200, { ...cors, 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ access_token: 'cc-token-e2e-123', token_type: 'Bearer', expires_in: 3600 }))
     })
     return
   }

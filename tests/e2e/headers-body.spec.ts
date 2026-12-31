@@ -150,6 +150,23 @@ test.describe('body modes', () => {
     // No body bytes go out (curl -X DELETE without -d behaves the same).
     expect(body).toContain('"body":""')
   })
+
+  test('graphql mode sends the { query, variables } envelope as JSON', async ({ page }) => {
+    await openApp(page)
+    await page.locator('input.url-input').fill(`${FIX}/echo`)
+    await setMethod(page, 'POST')
+    await page.getByRole('tab', { name: /请求体/ }).click()
+    const pane = activePane(page)
+    await pane.getByText('GraphQL', { exact: true }).click()
+    await pane.getByPlaceholder(/query GetUser/).fill('query GetUser($id: ID!) { user(id: $id) { id } }')
+    await pane.getByPlaceholder(/"id": "1"/).fill('{ "id": "42" }')
+    await page.getByRole('button', { name: /发送/ }).first().click()
+    await expect(page.locator('main')).toContainText('200', { timeout: 15_000 })
+    const body = (await page.locator('main').innerText()).replace(/\s+/g, '')
+    expect(body).toContain('application/json')
+    expect(body).toContain('queryGetUser($id:ID!)')
+    expect(body).toContain('\\"id\\":\\"42\\"')
+  })
 })
 
 test.describe('auth injection', () => {
@@ -159,6 +176,21 @@ test.describe('auth injection', () => {
     await page.locator('.ant-drawer .ant-select-selector').first().click()
     await page.getByTitle(typeLabel, { exact: true }).click()
   }
+
+  test('oauth2 client credentials fetches a token and sends it as Bearer', async ({ page }) => {
+    await openApp(page)
+    await page.locator('input.url-input').fill(`${FIX}/echo-headers`)
+    await setAuth(page, 'OAuth 2.0')
+    const drawer = page.locator('.ant-drawer')
+    await drawer.getByPlaceholder('Token URL').fill(`${FIX}/oauth/token`)
+    await drawer.getByPlaceholder('Client ID').fill('client42')
+    await drawer.getByPlaceholder('Client Secret').fill('s3cret')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: /发送/ }).first().click()
+    await expect(page.locator('main')).toContainText('200', { timeout: 15_000 })
+    const body = (await page.locator('main').innerText()).replace(/\s+/g, '').toLowerCase()
+    expect(body).toContain('"authorization":"bearercc-token-e2e-123"')
+  })
 
   test('bearer token lands in Authorization header', async ({ page }) => {
     await openApp(page)

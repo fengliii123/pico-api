@@ -11,12 +11,13 @@ import { useResponseStore } from '@/stores/response'
 import { useSettingsStore } from '@/stores/settings'
 import { useEnvironmentStore } from '@/stores/environment'
 import { normalize, execute, executeStreaming, type NormalizedRequest, type StreamChunkHandler } from '@/core/http'
-import { findUnresolvedVariables } from '@/core/variables'
+import { findUnresolvedVariables, buildLookup } from '@/core/variables'
+import { withOauth2Token, OAuthTokenError } from '@/core/oauth'
 import { runScript, type TestResult, type VariableChange, type PmApi } from '@/core/scripts/vm'
 import { history as historyDb } from '@/db'
 import { uid } from '@/utils/id'
 import { deepClone } from '@/utils/clone'
-import { defaultRequestSettings } from '@/core/defaults'
+import { defaultRequestSettings, applyGlobalSettingDefaults } from '@/core/defaults'
 import type { SendRequestExecutor } from '@/core/scripts/vm'
 import type { DraftRequest, EnvironmentVariable, HistoryEntry, ResponseResult } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
@@ -244,7 +245,8 @@ export function useRequestExecution() {
     d: DraftRequest,
     status: number,
     time: number,
-    size: number
+    size: number,
+    responsePreview?: string
   ) {
     if (!settingsStore.autoSaveHistory) return
     const entry: HistoryEntry = {
@@ -258,6 +260,9 @@ export function useRequestExecution() {
       time,
       size,
       sentAt: Date.now(),
+      // 16 KB cap — enough context for the diff view without ballooning
+      // the 500-entry history store.
+      responsePreview: responsePreview ? responsePreview.slice(0, 16 * 1024) : undefined,
       // Snapshot the request so the history panel can restore the full
       // state (headers/params/body), not just method/url/name.
       snapshot: {
@@ -291,13 +296,46 @@ export function useRequestExecution() {
     // loaded in the editor when the response eventually lands.
     const sentDraft = draft
 
+    // OAuth 2.0 client credentials: fetch a fresh access token before the
+    // request goes out so normalize() can inject it as Bearer. The token is
+    // runtime-only — sentDraft (history/persistence) keeps the original.
+    let effDraft = draft
+    if (draft.auth?.type === 'oauth2') {
+      try {
+        effDraft = await withOauth2Token(
+          draft,
+          buildLookup(envStore.activeVariables, envStore.globals.variables),
+          { signal }
+        )
+      } catch (e: any) {
+        const detail =
+          e instanceof OAuthTokenError && e.message === 'missing-fields'
+            ? t.value.oauthTokenMissing
+            : e?.message ?? e ?? 'unknown'
+        resStore.setError({
+          message: fmt(t.value.oauthTokenFailed, { detail }),
+          errorKind: 'unknown'
+        }, undefined, undefined, slotKey)
+        return
+      }
+    }
+
+    // Per-request 0 values inherit the global defaults (see Settings → 行为).
+    effDraft = {
+      ...effDraft,
+      settings: applyGlobalSettingDefaults(effDraft.settings, {
+        timeoutMs: settingsStore.defaultTimeoutMs,
+        maxResponseSizeMb: settingsStore.defaultMaxResponseSizeMb
+      })
+    }
+
     // Pre-validate URL before scripts run (so scripts don't modify an
     // invalid URL). Variables are NOT fully checked yet — the pre-request
     // script may define variables the URL references (e.g. a timestamp),
     // so the unresolved-variable gate runs after the script below.
     let normalized: NormalizedRequest
     try {
-      normalized = normalize(draft, envStore.activeVariables, envStore.globals.variables)
+      normalized = normalize(effDraft, envStore.activeVariables, envStore.globals.variables)
     } catch (e: any) {
       resStore.setError({
         message: fmt(t.value.errInvalidRequest, { message: e?.message ?? t.value.errCouldNotNormalize }),
@@ -373,7 +411,7 @@ export function useRequestExecution() {
       } else {
         resStore.setResult(result, post.testResults, { preRequest: preRequest.logs, postResponse: post.logs }, slotKey)
       }
-      await recordHistory(sentDraft, result.status, result.time, result.body.size)
+      await recordHistory(sentDraft, result.status, result.time, result.body.size, result.body.text)
 
       // One-time rating prompt after enough successful sends.
       recordSuccessfulSend()
@@ -387,10 +425,20 @@ export function useRequestExecution() {
         await runPostResponseOnError(draft.scripts?.postResponse ?? '', normalized, sendRequest)
 
       // Forward whatever shape we got so the panel can render the
-      // right hint. Timeouts carry a raw English message from the fetch
-      // layer — localize it here.
+      // right hint. The http layer rejects with a few bare English
+      // fallbacks (timeout / Connection lost / Unknown error / not
+      // streamable) that carry no useful errorKind — localize here.
       if (e?.errorKind) {
-        const err = e.errorKind === 'timeout' ? { ...e, message: t.value.errTimeout } : e
+        const bareFallbacks: Record<string, string> = {
+          'Connection lost': t.value.errConnectionLost,
+          'Unknown error': t.value.errUnknownError,
+          'Response body is not streamable': t.value.errNotStreamable
+        }
+        const localized =
+          typeof e.message === 'string' && bareFallbacks[e.message]
+            ? { ...e, message: bareFallbacks[e.message] }
+            : e
+        const err = e.errorKind === 'timeout' ? { ...e, message: t.value.errTimeout } : localized
         resStore.setError(err, testResults, { preRequest: [], postResponse: postLogs }, slotKey)
       } else {
         resStore.setError({ message: e?.message ?? t.value.errRequestFailed, errorKind: 'unknown' }, testResults, { preRequest: [], postResponse: postLogs }, slotKey)

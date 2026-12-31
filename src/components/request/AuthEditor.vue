@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Select, Input, Radio } from 'ant-design-vue'
+import { computed, ref } from 'vue'
+import { Select, Input, Radio, Button, message } from 'ant-design-vue'
 import type { AuthConfig, AuthType } from '@/core/types'
 import { useI18n } from '@/i18n/useI18n'
+import { fmt } from '@/i18n'
+import { buildLookup, interpolate } from '@/core/variables'
+import { fetchAccessToken } from '@/core/oauth'
+import { useEnvironmentStore } from '@/stores/environment'
 
 const { t } = useI18n()
 const props = defineProps<{
@@ -23,6 +27,8 @@ const authType = computed({
       next = { type, token: '' }
     } else if (type === 'basic') {
       next = { type, username: '', password: '' }
+    } else if (type === 'oauth2') {
+      next = { type, tokenUrl: '', clientId: '', clientSecret: '', scope: '' }
     } else {
       next = { type }
     }
@@ -38,12 +44,14 @@ const authOptions = computed(() => [
   { value: 'none', label: t.value.authNoAuth },
   { value: 'apikey', label: t.value.authApiKey },
   { value: 'bearer', label: t.value.authBearerToken },
-  { value: 'basic', label: t.value.authBasicAuth }
+  { value: 'basic', label: t.value.authBasicAuth },
+  { value: 'oauth2', label: t.value.authOauth2 }
 ])
 
 const apikey = computed(() => props.modelValue.type === 'apikey' ? props.modelValue : null)
 const bearer = computed(() => props.modelValue.type === 'bearer' ? props.modelValue : null)
 const basic = computed(() => props.modelValue.type === 'basic' ? props.modelValue : null)
+const oauth2 = computed(() => props.modelValue.type === 'oauth2' ? props.modelValue : null)
 
 function updateApikey(key: string, value: string, addTo?: 'header' | 'query', prefix?: string) {
   emit('update:modelValue', { type: 'apikey', key, value, addTo: addTo ?? 'header', prefix })
@@ -51,6 +59,42 @@ function updateApikey(key: string, value: string, addTo?: 'header' | 'query', pr
 
 function updateBearer(token: string, prefix?: string) {
   emit('update:modelValue', { type: 'bearer', token, prefix })
+}
+
+function updateOauth2(field: 'tokenUrl' | 'clientId' | 'clientSecret' | 'scope', value: string) {
+  const a = oauth2.value
+  if (!a) return
+  emit('update:modelValue', { ...a, [field]: value })
+}
+
+// Live probe against the token endpoint (bypasses the send-time cache via
+// fetchAccessToken directly). Values interpolate env/globals like a real
+// send does.
+const testing = ref(false)
+async function testToken() {
+  const a = oauth2.value
+  if (!a || testing.value) return
+  const env = useEnvironmentStore()
+  const lookup = buildLookup(env.activeVariables, env.globals.variables)
+  const creds = {
+    tokenUrl: interpolate(a.tokenUrl ?? '', lookup),
+    clientId: interpolate(a.clientId ?? '', lookup),
+    clientSecret: interpolate(a.clientSecret ?? '', lookup),
+    scope: interpolate(a.scope ?? '', lookup)
+  }
+  if (!creds.tokenUrl || !creds.clientId || !creds.clientSecret) {
+    message.warning(t.value.oauthTokenMissing)
+    return
+  }
+  testing.value = true
+  try {
+    const { expiresIn } = await fetchAccessToken(creds)
+    message.success(fmt(t.value.oauthTokenOk, { expires: String(expiresIn) }))
+  } catch (e: any) {
+    message.error(fmt(t.value.oauthTokenFailed, { detail: e?.message ?? e ?? 'unknown' }))
+  } finally {
+    testing.value = false
+  }
 }
 
 function updateBasic(username: string, password: string) {
@@ -150,6 +194,48 @@ function updateBasic(username: string, password: string) {
       </div>
       <p class="auth-hint-inline">{{ t.authBasicSentAs }} <code>Authorization: Basic &#123;base64(username:password)&#125;</code></p>
     </div>
+
+    <div v-else-if="authType === 'oauth2'" class="auth-form">
+      <p class="auth-hint-inline">{{ t.oauthGrantHint }}</p>
+      <div class="auth-field">
+        <label class="auth-field-label">{{ t.oauthTokenUrl }}</label>
+        <Input
+          :value="oauth2?.tokenUrl ?? ''"
+          :placeholder="t.oauthTokenUrl"
+          @update:value="(v: string) => updateOauth2('tokenUrl', v)"
+        />
+      </div>
+      <div class="auth-field">
+        <label class="auth-field-label">{{ t.oauthClientId }}</label>
+        <Input
+          :value="oauth2?.clientId ?? ''"
+          :placeholder="t.oauthClientId"
+          @update:value="(v: string) => updateOauth2('clientId', v)"
+        />
+      </div>
+      <div class="auth-field">
+        <label class="auth-field-label">{{ t.oauthClientSecret }}</label>
+        <Input.Password
+          :value="oauth2?.clientSecret ?? ''"
+          :placeholder="t.oauthClientSecret"
+          @update:value="(v: string) => updateOauth2('clientSecret', v)"
+        />
+      </div>
+      <div class="auth-field">
+        <label class="auth-field-label">{{ t.oauthScope }} <span class="auth-optional">{{ t.optional }}</span></label>
+        <Input
+          :value="oauth2?.scope ?? ''"
+          placeholder="read write"
+          @update:value="(v: string) => updateOauth2('scope', v)"
+        />
+      </div>
+      <div class="auth-oauth-actions">
+        <Button size="small" :loading="testing" @click="testToken">
+          {{ t.oauthFetchToken }}
+        </Button>
+        <span class="auth-hint-inline">{{ t.oauthSendNote }}</span>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -229,5 +315,15 @@ function updateBasic(username: string, password: string) {
   border-radius: var(--radius-base);
   font-family: 'SF Mono', 'Menlo', monospace;
   font-size: var(--fs-xs);
+}
+
+.auth-oauth-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.auth-oauth-actions .auth-hint-inline {
+  margin: 0;
 }
 </style>

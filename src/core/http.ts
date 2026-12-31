@@ -72,6 +72,10 @@ export function normalize(
     // bytes instead, which is also the correct wire format for Basic auth.
     const encoded = bytesToBase64(new TextEncoder().encode(`${resolved.auth.username}:${resolved.auth.password}`))
     finalHeaders['Authorization'] = `Basic ${encoded}`
+  } else if (resolved.auth.type === 'oauth2' && resolved.auth.token) {
+    // Token fetched by the send pipeline (core/oauth.ts) just before
+    // normalize; without one (e.g. a script-driven send) no header goes out.
+    finalHeaders['Authorization'] = `Bearer ${resolved.auth.token}`
   } else if (resolved.auth.type === 'apikey' && resolved.auth.addTo === 'query') {
     const { key, value, prefix } = resolved.auth
     const qsValue = prefix ? `${prefix} ${value}` : value
