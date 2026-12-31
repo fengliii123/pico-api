@@ -4,6 +4,67 @@ All notable changes to Pico API are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] — 2026-12-31
+
+### Added
+
+- **GraphQL body mode** — dedicated query / variables editors; serialized
+  as the `{ query, variables }` JSON envelope with auto `Content-Type`.
+  Postman Collection import no longer drops GraphQL bodies (it used to
+  import them as empty raw text), and GraphQL round-trips through Postman
+  export/import; OpenAPI export documents them as JSON examples.
+- **Binary body mode** — send a single file as raw bytes, with
+  Content-Type defaulting to the file's MIME type (fallback
+  `application/octet-stream`). Postman file-mode round-trip supported.
+- **OAuth 2.0 (client credentials)** — the access token is fetched
+  automatically before each send and injected as `Authorization: Bearer`.
+  Tokens are cached in memory until just before expiry and never
+  persisted. Includes a "Get Token" live probe in the auth editor, env
+  variable interpolation in every field, and Postman round-trip.
+- **Field-level dynamic variables** — `{{$timestamp}}`, `{{$guid}}`,
+  `{{$randomUUID}}`, `{{$randomInt}}`, `{{$isoTimestamp}}`,
+  `{{$timestampMs}}`, `{{$randomFirstName}}`, `{{$randomLastName}}`,
+  `{{$randomFullName}}`, `{{$randomEmail}}`, `{{$randomBoolean}}`,
+  `{{$randomCity}}`, `{{$randomCountry}}` resolve at send time anywhere
+  (URL, params, headers, body). The same resolver now backs
+  `pm.variables.replaceIn` in scripts; dynamic names cannot be shadowed
+  by user variables.
+- **SSE event-level live view** — streaming `text/event-stream`
+  responses now render as named event cards (event / id / data) while
+  the stream is in flight, with a toggle back to the raw view.
+- **Collection runner (minimal)** — right-click a folder → Run folder:
+  ordered sends with per-request toggles and an inter-request delay,
+  live status/latency per row and a pass/fail summary. Runner sends go
+  through the regular pipeline (variables, auth incl. OAuth 2.0, global
+  defaults) and are recorded in history. Pre/post scripts are not
+  executed by the runner yet.
+- **History diff** — select exactly two history entries → Compare: a
+  unified line diff of the recorded response bodies (16 KB preview kept
+  per entry; huge bodies are head/tail-capped before diffing).
+- **Insomnia import** — v4 exports parse through the same import dialog
+  (auto-detected by shape): workspace/folder tree, bodies by mime type,
+  and auth incl. OAuth 2.0 client credentials.
+- **HAR import** — captured traffic becomes replayable requests, grouped
+  under their URL host, with query strings and post data mapped to the
+  matching body modes.
+- **Cookie viewer** — a read-only view of the browser cookie jar in
+  Settings (domain-grouped, filterable), for transparency into what
+  cookie forwarding may send.
+- **Global default timeout / response cap** — a per-request timeout or
+  size of 0 now inherits the global default (Settings → Behavior).
+
+### Fixed
+
+- The live streaming view only updated after the stream finished; chunks
+  now render as they arrive.
+- Hardcoded English UI strings localized (toolbar tooltips, command
+  palette group titles, the request-templates modal, the tree confirm
+  button), and one reverse leak of Chinese into the English UI (OpenAPI
+  duplicate-export warning) now follows the interface language.
+- ~19 dead i18n keys removed; terminology unified (创建副本 vs 复制,
+  未归档 vs 未分组, 接收中 vs 请求中); Chinese punctuation/ellipsis
+  normalized; README/landing-page brand color corrected to #088066.
+
 ## [2.2.0] — 2026-12-28
 
 ### Added
@@ -466,6 +527,12 @@ product landing page.
 
 First Chrome Web Store release. Stable API surface, no known crashes, full
 feature set for an MVP REST client + network capture.
+
+> **Note (2026-12):** two features announced below were later removed and no
+> longer exist in current versions: **Network capture** (Chrome debugger
+> attachment) and the **Side panel UI** (`sidepanel.html`) — the app now runs
+> as a full options tab. The undo/redo shortcuts and the original bird logo
+> are also gone (undo/redo removed in 1.1.0; paper-plane logo since 2.2.0).
 
 ### Added
 
